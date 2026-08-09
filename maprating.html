@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Map Rating — Ermis V2</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0f14;--surface:#161920;--border:#252932;--accent:#6af0c8;--accent-rgb:106,240,200;--accent-dim:rgba(106,240,200,.12);--accent-glow:rgba(106,240,200,.28);--text:#e8eaf0;--muted:#5a6070;--danger:#f05a6a;--btn-text:#0d0f14;--good:#34d399;--warn:#fbbf24}
+[data-theme="ocean"]{--bg:#07111f;--surface:#0d1e30;--border:#163048;--accent:#38bdf8;--accent-rgb:56,189,248;--accent-dim:rgba(56,189,248,.12);--accent-glow:rgba(56,189,248,.28);--text:#e0f0ff;--muted:#4a6a85;--danger:#f87171;--btn-text:#07111f}
+[data-theme="light"]{--bg:#f4f6fb;--surface:#ffffff;--border:#dde3ee;--accent:#2563eb;--accent-rgb:37,99,235;--accent-dim:rgba(37,99,235,.1);--accent-glow:rgba(37,99,235,.22);--text:#1e2030;--muted:#8896b0;--danger:#ef4444;--btn-text:#ffffff}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 3rem;transition:background .3s,color .3s}
+.shell{width:100%;max-width:760px;display:flex;flex-direction:column;gap:1.4rem}
+.theme-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.theme-label{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:.25rem}
+.theme-swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .15s,border-color .15s;outline:none;flex-shrink:0}
+.theme-swatch:hover{transform:scale(1.18)}.theme-swatch.active{border-color:var(--text);transform:scale(1.15)}
+.theme-swatch[data-t="dark"]{background:radial-gradient(circle at 35% 35%,#3a4060,#0d0f14)}
+.theme-swatch[data-t="ocean"]{background:radial-gradient(circle at 35% 35%,#38bdf8,#07111f)}
+.theme-swatch[data-t="light"]{background:radial-gradient(circle at 35% 35%,#2563eb,#f4f6fb)}
+.nav-bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.nav-link{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:.45rem .9rem;border-radius:6px;text-decoration:none;color:var(--muted);border:1px solid var(--border);transition:all .15s}
+.nav-link:hover{border-color:var(--accent);color:var(--accent)}
+.nav-link.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+header{display:flex;flex-direction:column;gap:.3rem}
+.eyebrow{font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:2rem;font-weight:800;line-height:1.1}
+.subtitle{font-size:.83rem;color:var(--muted);line-height:1.55;margin-top:.25rem}
+.info-box{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:.85rem 1rem;font-size:.78rem;color:var(--muted);line-height:1.65}.info-box strong{color:var(--text)}
+.section-label{font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.input-group{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.5rem}
+.input-group-label{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:.5rem}
+.input-group-hint{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--muted);line-height:1.5}
+textarea.field{font-family:'DM Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem;width:100%;min-height:100px;resize:vertical;outline:none;transition:border-color .2s;white-space:pre-wrap;word-break:break-word}
+textarea.field:focus{border-color:var(--accent)}
+textarea.field::placeholder{color:var(--muted);font-style:italic}
+textarea.field.short{min-height:70px}
+textarea.field.tall{min-height:140px}
+.btn{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;letter-spacing:.04em;border:none;border-radius:8px;padding:.72rem 1.4rem;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important}
+.btn-primary{background:var(--accent);color:var(--btn-text)}.btn-primary:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 4px 16px var(--accent-glow)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-ghost:not(:disabled):hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.btn-warn{background:var(--warn);color:#000}.btn-warn:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-sm{font-size:.72rem;padding:.38rem .8rem}
+/* Image upload */
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:1.2rem;text-align:center;cursor:pointer;transition:all .2s;position:relative;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem}
+.upload-zone:hover{border-color:var(--accent);background:var(--accent-dim)}
+.upload-zone.has-image{border-style:solid;border-color:var(--accent);padding:.5rem}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-zone .upload-label{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.upload-zone .upload-icon{font-size:1.5rem;color:var(--muted)}
+.upload-zone img{max-width:100%;max-height:300px;border-radius:6px;display:block}
+.upload-zone .remove-img{position:absolute;top:.5rem;right:.5rem;background:var(--danger);color:#fff;border:none;border-radius:50%;width:24px;height:24px;font-size:.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+/* Results */
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;display:none;flex-direction:column;gap:.6rem;animation:slide-in .22s ease}
+.result-card.show{display:flex}
+@keyframes slide-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.result-title{font-family:'DM Mono',monospace;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.result-field{font-family:'DM Mono',monospace;font-size:.75rem;line-height:1.65;color:var(--text)}
+.result-field strong{color:var(--accent);font-weight:500}
+.result-text{font-family:'DM Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem;white-space:pre-wrap;word-break:break-word;user-select:all;cursor:text;max-height:500px;overflow-y:auto}
+.rating-badge{display:inline-block;font-family:'DM Mono',monospace;font-size:.8rem;font-weight:700;padding:.3rem .7rem;border-radius:6px;letter-spacing:.05em}
+.rating-nav{background:rgba(52,211,153,.15);color:var(--good);border:1px solid rgba(52,211,153,.3)}
+.rating-exc{background:rgba(56,189,248,.15);color:#38bdf8;border:1px solid rgba(56,189,248,.3)}
+.rating-good{background:rgba(251,191,36,.15);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+.rating-acc{background:rgba(251,146,60,.15);color:#fb923c;border:1px solid rgba(251,146,60,.3)}
+.rating-bad{background:rgba(240,90,106,.15);color:var(--danger);border:1px solid rgba(240,90,106,.3)}
+.rating-correct{background:rgba(52,211,153,.15);color:var(--good);border:1px solid rgba(52,211,153,.3)}
+.rating-incorrect{background:rgba(240,90,106,.15);color:var(--danger);border:1px solid rgba(240,90,106,.3)}
+.rating-partial{background:rgba(251,191,36,.15);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+.rating-perfect{background:rgba(52,211,153,.15);color:var(--good);border:1px solid rgba(52,211,153,.3)}
+.rating-approx{background:rgba(251,191,36,.15);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+.rating-nextdoor{background:rgba(251,146,60,.15);color:#fb923c;border:1px solid rgba(251,146,60,.3)}
+.rating-wrong{background:rgba(240,90,106,.15);color:var(--danger);border:1px solid rgba(240,90,106,.3)}
+.rating-cantverify{background:rgba(90,96,112,.15);color:var(--muted);border:1px solid rgba(90,96,112,.3)}
+.processing{display:none;align-items:center;gap:.5rem;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:.3rem 0}
+.processing.show{display:flex}
+.spin-dots::after{content:'';animation:dots 1.4s steps(4,end) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.step-divider{height:1px;background:var(--border);margin:.3rem 0}
+.server-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.server-label{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);flex-shrink:0}
+.server-input{font-family:'DM Mono',monospace;font-size:.75rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.4rem .7rem;flex:1;min-width:180px;outline:none}
+.server-input:focus{border-color:var(--accent)}
+.tab-bar{display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.tab-btn{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:.55rem 1rem;background:var(--surface);color:var(--muted);border:none;cursor:pointer;transition:all .15s;flex:1;text-align:center}
+.tab-btn:not(:last-child){border-right:1px solid var(--border)}
+.tab-btn:hover{color:var(--accent)}
+.tab-btn.active{background:var(--accent-dim);color:var(--accent)}
+.tab-panel{display:none}.tab-panel.show{display:flex;flex-direction:column;gap:.6rem}
+.checkbox-row{display:flex;align-items:center;gap:.5rem;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--text)}
+.checkbox-row input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.summary-cell{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:.5rem .7rem;font-family:'DM Mono',monospace;font-size:.7rem}
+.summary-cell-label{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem}
+.summary-cell-value{color:var(--text);font-weight:500}
+@media(max-width:480px){h1{font-size:1.5rem}.btn{padding:.65rem 1rem;font-size:.78rem}.summary-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-theme="dark">
+<div class="shell">
+  <div class="theme-bar">
+    <span class="theme-label">Theme</span>
+    <button class="theme-swatch active" data-t="dark" title="Dark"></button>
+    <button class="theme-swatch" data-t="ocean" title="Ocean"></button>
+    <button class="theme-swatch" data-t="light" title="Light"></button>
+  </div>
+  <div class="nav-bar">
+    <a class="nav-link" href="index.html">🎙 Audio</a>
+    <a class="nav-link" href="annotator.html">📝 Text</a>
+    <a class="nav-link active" href="maprating.html">🗺 Map Rating</a>
+  </div>
+  <header>
+    <span class="eyebrow">Ermis V2 · Map Result Evaluator</span>
+    <h1>Map Rating</h1>
+    <p class="subtitle">Evaluate map search results across <strong style="color:var(--text)">5 dimensions</strong>: Relevance, Address Accuracy, Name & Category, Pin Accuracy, and Business Status. Upload pin/viewport images for visual evaluation.</p>
+  </header>
+  <div class="info-box">
+    <strong>Workflow:</strong> Paste the 3 sections (Query, Result Details, Pin/Viewport description) → optionally upload pin & map images → select which ratings to run → click <strong>Evaluate</strong>. The AI applies every step from each guideline document.
+  </div>
+
+  <div class="server-row">
+    <span class="server-label">🖧 Server</span>
+    <input class="server-input" id="serverUrl" type="text" value="http://127.0.0.1:5000" placeholder="http://host:port">
+  </div>
+
+  <!-- SECTION 1: Task Query -->
+  <div class="input-group">
+    <span class="input-group-label">① Task Query</span>
+    <span class="input-group-hint">Paste the query info: Query, Viewport age, Query Locale, Viewport Location, User Location</span>
+    <textarea class="field" id="queryInput" placeholder="Query:	bars
+Viewport age:	FRESH
+Query Locale:	en-US_US
+Viewport Location:	32.763363, -117.138365
+User Location:	32.7615751553348, -117.146878555203"></textarea>
+  </div>
+
+  <!-- SECTION 2: Result Details -->
+  <div class="input-group">
+    <span class="input-group-label">② Result Details</span>
+    <span class="input-group-hint">Paste the result info: Name, Address, Classification, Distance to User, Distance to Viewport, Lat/Lng</span>
+    <textarea class="field" id="resultInput" placeholder="3 The Lancers
+Address: | 4671 Park Blvd. San Diego, CA 92116 United States
+Classification	Bar
+Distance to User	0.111 km
+Distance to Viewport	0.735 km
+Lat, Lng	32.7623492290501, -117.146125431172"></textarea>
+  </div>
+
+  <!-- SECTION 3: Pin/Viewport Description -->
+  <div class="input-group">
+    <span class="input-group-label">③ Pin & Viewport Description</span>
+    <span class="input-group-hint">Describe the pin colors, user marker, viewport rectangle as shown on the map</span>
+    <textarea class="field short" id="pinDescInput" placeholder="TASK PIN IN FOCUS: [GREEN PIN 3 WITH SMALL CIRCLE WHITE CENTER]
+NONE RATING PIN: [PURPLE and RED and YELLOW]
+USER ON MAP: [BLUE PIN WITH USER LOCATION WRITTEN THERE]
+VIEW PORT: [PINK OPACITY RECTANGULAR]"></textarea>
+  </div>
+
+  <!-- Image Uploads -->
+  <div class="input-group">
+    <span class="input-group-label">📸 Image Uploads (for Pin & Map Relevance)</span>
+    <span class="input-group-hint">Upload screenshots of the pin location and the full map/viewport. These are sent to the AI for visual evaluation.</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem">
+      <div>
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.4rem">Pin Image (zoomed)</div>
+        <div class="upload-zone" id="pinUploadZone">
+          <input type="file" accept="image/*" id="pinImageInput">
+          <span class="upload-icon">📌</span>
+          <span class="upload-label">Drop or click to upload pin image</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.4rem">Map / Viewport Image</div>
+        <div class="upload-zone" id="mapUploadZone">
+          <input type="file" accept="image/*" id="mapImageInput">
+          <span class="upload-icon">🗺</span>
+          <span class="upload-label">Drop or click to upload map image</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rating Selection -->
+  <div class="input-group">
+    <span class="input-group-label">⚙ Ratings to Run</span>
+    <div style="display:flex;flex-wrap:wrap;gap:.6rem .8rem">
+      <label class="checkbox-row"><input type="checkbox" id="chkRelevance" checked> Map Relevance</label>
+      <label class="checkbox-row"><input type="checkbox" id="chkAddress" checked> Address Accuracy</label>
+      <label class="checkbox-row"><input type="checkbox" id="chkName" checked> Name & Category</label>
+      <label class="checkbox-row"><input type="checkbox" id="chkPin" checked> Pin Accuracy</label>
+      <label class="checkbox-row"><input type="checkbox" id="chkBusiness" checked> Business Status</label>
+    </div>
+    <div style="display:flex;gap:.5rem;align-items:center;margin-top:.3rem">
+      <button class="btn btn-primary" id="btnEvaluate">⚖ Evaluate All Selected</button>
+      <button class="btn btn-ghost btn-sm" id="btnReset">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- Processing -->
+  <div class="processing" id="processingIndicator"><span>Evaluating<span class="spin-dots"></span></span></div>
+
+  <!-- Results Tabs -->
+  <div class="result-card" id="resultsContainer">
+    <!-- Summary Bar -->
+    <div class="result-title">═══ Rating Summary ═══</div>
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="step-divider"></div>
+    <!-- Tab navigation -->
+    <div class="tab-bar" id="tabBar"></div>
+    <!-- Tab panels -->
+    <div id="tabPanels"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════
+const swatches = document.querySelectorAll('.theme-swatch');
+swatches.forEach(s => s.addEventListener('click', () => {
+  document.body.dataset.theme = s.dataset.t;
+  swatches.forEach(x => x.classList.remove('active'));
+  s.classList.add('active');
+}));
+
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function getServerUrl() { return document.getElementById('serverUrl').value.replace(/\/+$/, ''); }
+
+// Image upload handling
+let pinImageB64 = null, mapImageB64 = null;
+
+function setupUpload(zoneId, inputId, setFn) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  input.addEventListener('change', () => {
+    if (!input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setFn(e.target.result);
+      zone.classList.add('has-image');
+      zone.innerHTML = `<img src="${e.target.result}"><button class="remove-img" data-remove>✕</button>`;
+      zone.querySelector('[data-remove]').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setFn(null);
+        zone.classList.remove('has-image');
+        zone.innerHTML = `<input type="file" accept="image/*" id="${inputId}"><span class="upload-icon">${zoneId === 'pinUploadZone' ? '📌' : '🗺'}</span><span class="upload-label">Drop or click to upload</span>`;
+        setupUpload(zoneId, inputId, setFn);
+      });
+    };
+    reader.readAsDataURL(input.files[0]);
+  });
+}
+setupUpload('pinUploadZone', 'pinImageInput', (v) => pinImageB64 = v);
+setupUpload('mapUploadZone', 'mapImageInput', (v) => mapImageB64 = v);
+
+// ═══════════════════════════════════════════
+// SYSTEM PROMPTS — FULL GUIDELINE VERSIONS
+// ═══════════════════════════════════════════
+
+const NAVIGATIONAL_PROMPT = `You are a map search relevance expert. Given ONLY the query text (not results), determine if the query is Navigational.
+
+NAVIGATIONAL RESULT CHECK — STANDALONE (QUERY TEXT ONLY)
+RULE: Answer from QUERY TEXT ONLY. Never look at results. Never change answer based on shown results.
+
+STEP 1 — MAPS INTENT
+Any maps intent? Yes/No → if No → Navigational = NO. STOP.
+
+STEP 2 — QUERY TYPE QUICK ELIMINATION
+Category → NO
+Chain with no location modifier → NO
+Chain + state only (too broad) → NO
+Informational / product / no maps → NO
+
+STEP 3 — THREE-CONDITION TEST (ALL must be true)
+OBVIOUS — immediately clear what ONE place the user wants?
+SPECIFIC — points to ONE particular place, not a type?
+UNIQUE — only ONE possible real-world result that fully satisfies?
+
+STEP 3B — ADDRESS EXISTENCE (if numbered address present)
+VERDICT 1 — Query address exists? Verify via ≥2 independent property records (Zillow/Redfin/assessor). Mapping APIs alone = DOES NOT EXIST (interpolation).
+VERDICT 2 — Provided Address Text exists? (independent check)
+VERDICT 3 — Query is Navigational only if Steps 1–3 all YES AND both addresses EXIST (if applicable)
+
+FINAL ANSWER: YES or NO
+If YES → only ONE result can be Navigational; all others Bad + User Intent Issue
+If NO → highest any result can receive is Excellent
+
+Return ONLY valid JSON:
+{
+  "navigational": "YES or NO",
+  "step1_maps_intent": "Yes/No",
+  "step2_elimination": "which elimination rule applies if any",
+  "step3_obvious": "Yes/No + reasoning",
+  "step3_specific": "Yes/No + reasoning",
+  "step3_unique": "Yes/No + reasoning",
+  "step3b_address_check": "N/A or address existence verdict",
+  "reason": "one sentence explanation"
+}`;
+
+const RELEVANCE_PROMPT = `You are a senior map search relevance analyst. Apply the Map Relevance v3 guidelines to rate this result. Execute every step in order without skipping.
+
+KEY RULES:
+- Determine query type first (specific address, non-specific, POI, chain, category, etc.)
+- Establish location intent from viewport/user position
+- For FRESH viewport with user INSIDE: user location = location intent
+- For STALE viewport: user location = location intent
+- Category queries with fresh viewport + user inside: be MORE LENIENT on distance, use significant increases
+- Chain business queries start at Excellent
+- Result inside fresh viewport → NEVER Bad for distance alone
+- Use "significant increase" grouping for distance demotions, NOT percentage bands
+- Consider real-world alternatives to establish distance context
+
+Rating scale: Navigational > Excellent > Good > Acceptable > Bad
+
+Return ONLY valid JSON:
+{
+  "query_type": "category/chain/POI/address/etc",
+  "location_intent": "description of determined location intent",
+  "navigational_check": "YES/NO and why",
+  "query_result_connection": "type of connection found",
+  "viewport_age": "FRESH/STALE",
+  "user_inside_viewport": "Yes/No",
+  "distance_to_user": "from result data",
+  "distance_analysis": "analysis with context of what is near/far for this query type",
+  "prominence_analysis": "prominence assessment if relevant",
+  "closure_check": "any closure status impact",
+  "satisfaction_check": "would user be satisfied?",
+  "rating": "Navigational/Excellent/Good/Acceptable/Bad",
+  "checkboxes": ["User Intent Issue", "Distance/Prominence Issue", "Both", or empty array],
+  "comment": "detailed explanation with guideline references",
+  "full_analysis": "complete step-by-step analysis"
+}`;
+
+const ADDRESS_PROMPT = `You are a senior address accuracy analyst. Execute every step below without skipping any. Return ONLY valid JSON at the end.
+
+ADDRESS ACCURACY — v3 (§7, §8)
+Rated independently of relevance, name, and pin.
+
+STEP 1 — WHAT ADDRESS IS EXPECTED? (§8)
+Determine expectations BEFORE comparing components.
+
+BUSINESS/POI RESULT (§8.1): Research via official website and official resources (§8.1.1).
+ALTERNATIVE OFFICIAL ADDRESSES (§8.1.2) — all may be valid:
+  → Department addresses (§8.1.2.1)
+  → Result missing the street address (§8.1.2.2)
+  → P.O. Box / mailing address / management office (§8.1.2.3) → Incorrect – Other Issue
+Moving locations (§8.1.3) — food trucks, markets
+Events (§8.1.4) — venue address expected
+
+ADDRESS-TYPE RESULT (§8.2): Mandatory components for en_US: Street Number + Street Name + Locality + Region + Postal Code.
+Do not demand a street number from a locality or street result.
+
+FEATURES WITHOUT AN EXPECTED ADDRESS (§8.3): Natural features — glaciers, parks: often NO official address.
+Assigning an unrelated office address to a glacier is INCORRECT.
+
+CRITICAL RULES:
+- If any component is omitted but other components imply the correct address unambiguously → Correct. But if the omission could mean two or more physical locations → Incorrect.
+- Verify the correct address with official website. Make sure a new user unfamiliar with the area would recognize it without making a mistake.
+- Addresses are verified from the RESULT only, never from the Query.
+
+STEP 2 — COMPONENT-BY-COMPONENT (§7.1)
+Check EVERY component and document your verdict:
+
+STREET NUMBER (§7.1.1): Wrong number → Incorrect. Address ranges: number within range is Correct.
+UNIT/APT (§7.1.2) — BIDIRECTIONAL: Official has unit, result omits → Incorrect. Result has unit not on official → Incorrect. Different unit number → Incorrect. Suite vs Unit vs Ste same number → Correct.
+STREET NAME (§7.1.3): Wrong name, misspelling, or MISSING DIRECTIONAL (E/W/N/S) → Incorrect. Abbreviations (St/Street) → Correct.
+SUB-LOCALITY (§7.1.4): check locale requirements.
+LOCALITY (§7.1.5): wrong or misspelled → Incorrect.
+REGION/STATE (§7.1.5b): wrong or missing where required → Incorrect.
+POSTAL CODE (§7.1.6): Wrong → Incorrect. Missing where required → Incorrect. Multi-code tolerance: code correct for ANY part of feature is Correct. US ZIP+4 extension: IGNORE.
+COUNTRY (§7.1.7): Result in different country than test locale and country missing → Incorrect. Inside test-locale country, omitted → Correct.
+
+STEP 3 — SPECIAL ISSUE TYPES
+ADDRESS DOES NOT EXIST (§7.2): not tied to a building or officially assigned plot → Incorrect.
+LANGUAGE/SCRIPT ISSUE (§7.3)
+OTHER ISSUE (§7.5): P.O. Box, mailing address, management office.
+
+STEP 4 — CORRECT WITH FORMATTING ISSUE (§7.6)
+All info correct AND present, but wrong format: unexpected order, extra spacing, double comma, redundant components.
+Misspellings are NOT formatting issues. Missing required component → Incorrect, not Formatting.
+
+STEP 5 — CAN'T VERIFY (§7.7): Use only after genuine research fails.
+
+STEP 6 — FINAL
+Any component wrong or required component missing → INCORRECT (tick EVERY affected component)
+All correct, format differs → CORRECT WITH FORMATTING ISSUE
+All correct and properly formatted → CORRECT
+Research exhausted → CAN'T VERIFY
+
+Return ONLY valid JSON:
+{
+  "step1_expected_address": "what address is expected based on research",
+  "step1_official_source": "URL of official source used",
+  "step1_result_type": "Business/POI or Address-type or Feature",
+  "step2_components": {
+    "street_number": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "unit_apt": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "street_name": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "sublocality": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "locality": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "region_state": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "postal_code": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""},
+    "country": {"result": "", "official": "", "verdict": "Correct/Incorrect/N/A", "reasoning": ""}
+  },
+  "step3_special_issues": "any special issue types found or None",
+  "step4_formatting_issues": "any formatting issues or None",
+  "step5_cant_verify_reason": "reason if Can't Verify else N/A",
+  "rating": "Correct/Correct with Formatting Issue/Incorrect/Can't Verify",
+  "issue_checkboxes": ["list every affected component"],
+  "comment": "the correct official address AND a direct working URL",
+  "full_analysis": "complete narrative showing every step executed"
+}`;
+
+const NAME_PROMPT = `You are a senior name and category accuracy analyst. Execute every step below without skipping any. Return ONLY valid JSON at the end.
+
+NAME AND CATEGORY ACCURACY
+MANDATORY RULES:
+- Address-type results = always N/A
+- Strip result number prefix before comparison
+- Never use Google Maps as official name source
+- Wrong classification → final = Incorrect regardless of name
+- Capitalization mismatch = Partially Correct
+- If the previous name of the POI has been changed, use the recent name — old name is Incorrect
+- If a name is still recognizable even if it bears the parent name → Partially Correct; if not recognizable → Incorrect
+- If the name on the business sign matches the result name → Correct
+
+STEP 1 — ADDRESS TYPE CHECK
+Is the result an address-type result? If Yes → N/A. STOP.
+
+STEP 2 — OFFICIAL NAME LOOKUP
+Research using training knowledge: official website / store locator / claimed social media / recent primary articles / storefront imagery.
+Document: Official name: ___ Source: ___
+
+STEP 3 — NAME RATING RULES
+CORRECT: exact match | missing optional "The"/location modifier if non-crucial | stylized logos | official variations | ALL CAPS when official sign style | core brand words preserved
+PARTIALLY CORRECT: capitalization mismatch | minor/moderate misspelling still recognizable | missing/extra relevant words | unexpected caps | service-level mismatch | holding name still recognizable | "The" added when not official
+INCORRECT: severe misspelling changing meaning | holding/parent company only with no recognizable brand | slang | former name no longer used | core brand word missing + generic descriptor substituted | completely different entity
+CAN'T VERIFY: no official source found
+
+Additional rules:
+- If previous name changed → old name is Incorrect. Check if any such changes exist.
+- If name still recognizable with parent name → Partially Correct; if not recognizable → Incorrect
+- If business sign name matches result → Correct
+
+STEP 4 — CATEGORY CHECK
+Correct if accurately reflects nature (broad parent OK if not misleading)
+Incorrect if wrong / misleading / misspelled / incomplete / unexpected language
+Missing category → no penalty
+
+STEP 5 — COMBINED FINAL
+Name Correct + Category Correct/N/A → Correct
+Name Correct + Category Incorrect → Incorrect
+Name Partially + Category Correct/N/A → Partially Correct
+Name Partially + Category Incorrect → Incorrect
+Name Incorrect + anything → Incorrect
+
+Return ONLY valid JSON:
+{
+  "result_name_raw": "exact name from result after stripping number prefix",
+  "classification_shown": "classification from result",
+  "result_type": "Business/POI or Address",
+  "step1_address_type": "Is this an address result? Yes/No",
+  "step2_official_name": "official name found via research",
+  "step2_official_source": "source URL or description where official name was found",
+  "step2_name_change_check": "Has the POI name changed recently? What was found?",
+  "step3_name_rating": "Correct/Partially Correct/Incorrect/Can't Verify/N/A",
+  "step3_name_reasoning": "which exact rule from Step 3 applies and why",
+  "step4_category_rating": "Correct/Incorrect/N/A",
+  "step4_category_reasoning": "does the classification accurately reflect the business nature",
+  "step5_combined_rating": "Correct/Partially Correct/Incorrect/Can't Verify/N/A",
+  "checkboxes": ["Name Issue and/or Category Issue or None"],
+  "full_analysis": "complete narrative showing every step executed"
+}`;
+
+const PIN_PROMPT = `You are a senior pin accuracy analyst. Execute every step below without skipping any. Analyze the uploaded pin image carefully. Return ONLY valid JSON at the end.
+
+PIN ACCURACY — STANDALONE EXPERT PROMPT
+MANDATORY BEFORE ANY RATING:
+- Switch to SATELLITE or Hybrid (most generous layer)
+- Zoom until individual buildings/parcels clearly visible
+- Track ONLY the sharp TIP of the pin (never head/body/label)
+- Classify feature type FIRST
+- Label at tip must match result name for Perfect
+
+STEP 1 — FEATURE TYPE CLASSIFICATION (mandatory — do this first)
+Single Rooftop | Shared Rooftop (unclear internal boundaries) | Campus / Multiple Rooftops / Outdoor primary feature | Natural Feature | Administrative Division | Street | Transit Surface / Underground Transit | Empty Plot | Parking Lot/Structure
+State: Feature type: ___ Reasoning: ___
+
+STEP 2 — WHAT PERFECT MEANS FOR THIS TYPE
+Single Rooftop → tip on the exact rooftop + matching label
+Shared Rooftop → entire rooftop (if boundaries unclear)
+Campus → ANYWHERE on the entire parcel (including outdoor areas, pools, parking within parcel)
+Natural → on the defining feature itself
+Admin → anywhere inside boundaries
+Street → on street surface / sidewalk / median
+Transit Surface → waiting area / POI polygon
+Underground → entrance polygon
+Empty Plot → within plot boundaries
+
+Critical rules:
+- If the resulting address does not exist → CAN'T VERIFY (not tied to a structure)
+- Pin on street within half 'n half boundaries → Approximate
+- Pin on immediate adjacent property (same street, same side, same block) → Next Door
+- Pin on right building even if address has minor errors → Perfect
+- No street imagery available to verify street numbers → Can't Verify
+- Pin on different property on different block → Wrong
+
+STEP 3 — ANCHOR + TIP TRACKING
+List every named label visible on satellite in the image.
+What is under the sharp tip? (rooftop / canopy / parking / road / vegetation / water)
+Is tip within same parcel as anchor? Yes/No
+Label at tip matches result name? Yes/No
+
+STEP 4 — APPLY RULES + HALF 'N HALF + TENNIS RULE
+Half 'n Half: property boundaries include half the road.
+Tennis Rule: tip still touching the line = inside.
+Leaning buildings: ignore satellite lean; use vector/hybrid/street consensus.
+Apply in order: address exists? → street imagery? → tip on rooftop? → half-n-half? → adjacent?
+
+STEP 5 — NEXT DOOR vs WRONG (if applicable)
+Next Door requires ALL THREE:
+1. Same street name
+2. Same side of street
+3. First adjacent property + shared parking/access
+Any one missing → Wrong
+
+STEP 6 — TRIPLE CHECK
+Satellite/Hybrid used ✓ | Tip only tracked ✓ | Feature type first ✓ | Label match verified ✓ | Most generous layer ✓ | Ambiguities documented ✓
+
+Return ONLY valid JSON:
+{
+  "step1_feature_type": "classified feature type",
+  "step1_feature_reasoning": "why this type was chosen",
+  "step2_perfect_definition": "what Perfect means for this specific type",
+  "step3_labels_visible": "all named labels visible on satellite in image",
+  "step3_anchor": "anchor label matching result name or None",
+  "step3_tip_lands_on": "what is directly under the sharp tip",
+  "step3_tip_in_parcel": "Yes/No",
+  "step3_label_match": "Yes/No",
+  "step4_address_exists": "Yes/No/Can't Verify",
+  "step4_half_n_half": "applied? result?",
+  "step4_tennis_rule": "applied? result?",
+  "step5_next_door_check": "same street Yes/No, same side Yes/No, first adjacent Yes/No — or N/A",
+  "step6_triple_check": "all 6 items confirmed or issues noted",
+  "rating": "Perfect/Approximate/Next Door/Wrong/Can't Verify",
+  "full_analysis": "complete narrative showing every step with image observations"
+}`;
+
+const BUSINESS_PROMPT = `You are a senior business status analyst. Execute every step below. You are evaluating the RESULT business, NOT the query. Return ONLY valid JSON at the end.
+
+IMPORTANT: You have live web search available. You MUST search the web before answering. Do NOT rely on training data for business status. Search for:
+1. "[business name] [address] open closed 2025"
+2. "[business name] store locator [city]"  
+3. "[business name] [address] yelp"
+4. "[business name] [address] permanently closed"
+
+Only after searching should you determine the status. If your search shows the store locator does NOT list this address, that is strong evidence of closure even if you previously believed it was open.
+
+BUSINESS STATUS — v3
+CRITICAL: You are researching whether the RESULT business is open or closed. The query is irrelevant for this check.
+
+KEY RULES:
+- Closure status does NOT drive relevance rating — relevance is rated as if open
+- Tick "Closed/Does not Exist" ONLY when research confirms it
+- A real business with wrong address is NOT "does not exist"
+- If Business Status is closed but relevance is Navigational → leave unticked
+- Temporarily closed → treat as open
+- PERMANENT_CLOSURE status in result: note if shown or not shown
+
+STEP 1 — RESEARCH THE RESULT BUSINESS
+Using your training knowledge, research:
+1. Is this a chain? Who owns it? Is the chain still operating overall?
+2. Official website — is this specific location listed in the store locator?
+3. Is there ANY knowledge of this specific address being closed or open?
+4. Has this chain been closing locations? Any known closures in this area?
+5. What does overall chain health suggest about this location?
+
+STEP 2 — WEIGH EVIDENCE
+Official store locator LISTING → strong evidence open
+Official store locator MISSING this location → strong evidence closed
+Recent reviews (within 6 months) → strong evidence open
+"Permanently closed" marker → strong evidence closed
+Old aggregator data with stale hours → WEAK evidence, do not rely on alone
+NPI/license records → registration status only, NOT operational
+Absence of evidence → NOT evidence of closure
+
+STEP 3 — FINAL DETERMINATION
+Based on the evidence weight, determine: Open / Closed / Unknown
+
+Return ONLY valid JSON:
+{
+  "result_business_name": "the business being researched",
+  "result_address": "the address being researched",
+  "step1_chain_info": "is it a chain, who owns it, overall chain status",
+  "step1_store_locator": "is this location in the official store locator? source?",
+  "step1_specific_location_knowledge": "any specific knowledge about this address",
+  "step1_chain_closures": "any known chain closures in this area",
+  "step2_evidence_weight": "summary of evidence and its weight",
+  "step3_determination": "Open/Closed/Unknown",
+  "research_findings": "complete research summary",
+  "evidence_sources": "all sources used with dates if known",
+  "closed_checkbox": "Tick/Leave",
+  "permanent_closure_status": "None/Shown",
+  "expected_or_unexpected": "Expected/Unexpected/N/A",
+  "effect_on_relevance": "None/Demoted per §5.19.2.1",
+  "full_analysis": "complete step-by-step analysis"
+}`;
+
+// ═══════════════════════════════════════════
+// API CALL
+// Text → /annotate-grok (Grok with live search)
+// Images → /annotate-vision (GPT-4o vision)
+// ═══════════════════════════════════════════
+
+async function callLLM(systemPrompt, userMessage, images = []) {
+  const hasImages = images.filter(Boolean).length > 0;
+
+  if (hasImages) {
+    // Pin/map images → GPT-4o vision
+    const response = await fetch(getServerUrl() + '/annotate-vision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_prompt: systemPrompt,
+        user_message: userMessage,
+        images: images.filter(Boolean),
+      })
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    return data.text;
+  }
+
+  // Text-only → Grok with live search
+  const response = await fetch(getServerUrl() + '/annotate-grok', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ system_prompt: systemPrompt, user_message: userMessage })
+  });
+  if (!response.ok) {
+    // Fallback to /annotate if grok endpoint not available
+    const fallback = await fetch(getServerUrl() + '/annotate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system_prompt: systemPrompt, user_message: userMessage })
+    });
+    if (!fallback.ok) {
+      const err = await fallback.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${fallback.status}`);
+    }
+    const fallbackData = await fallback.json();
+    return fallbackData.text;
+  }
+  const data = await response.json();
+  return data.text;
+}
+
+async function callGrokSearch(systemPrompt, userMessage) {
+  try {
+    const response = await fetch(getServerUrl() + '/annotate-grok-search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ system_prompt: systemPrompt, user_message: userMessage })
+    });
+    if (!response.ok) return callLLM(systemPrompt, userMessage, []);
+    const data = await response.json();
+    // data.text may be a string or already parsed object
+    if (typeof data.text === 'string') return data.text;
+    if (typeof data.text === 'object') return JSON.stringify(data.text);
+    return String(data.text);
+  } catch (e) {
+    console.error('[callGrokSearch] Error:', e);
+    return callLLM(systemPrompt, userMessage, []);
+  }
+}
+
+function parseJSON(text) {
+  if (!text || typeof text !== 'string') return null;
+  try {
+    // Remove markdown code fences
+    let clean = text.replace(/^```json\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
+    return JSON.parse(clean);
+  } catch {}
+
+  // Try to extract JSON object from text (handles Grok citations wrapping JSON)
+  try {
+    const m = text.match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+  } catch {}
+
+  // Grok sometimes wraps JSON in text before/after — find the last complete JSON block
+  try {
+    const blocks = [...text.matchAll(/\{[\s\S]*?\}/g)];
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      try { return JSON.parse(blocks[i][0]); } catch {}
+    }
+  } catch {}
+
+  return null;
+}
+
+function getRatingClass(rating) {
+  const r = (rating || '').toLowerCase().replace(/[^a-z]/g,'');
+  const map = {
+    navigational: 'rating-nav', excellent: 'rating-exc', good: 'rating-good',
+    acceptable: 'rating-acc', bad: 'rating-bad',
+    correct: 'rating-correct', incorrect: 'rating-incorrect',
+    correctwithformattingissue: 'rating-partial',
+    partiallycorrect: 'rating-partial',
+    perfect: 'rating-perfect', approximate: 'rating-approx',
+    nextdoor: 'rating-nextdoor', wrong: 'rating-wrong',
+    cantverify: 'rating-cantverify', na: 'rating-cantverify',
+  };
+  return map[r] || 'rating-cantverify';
+}
+
+// ═══════════════════════════════════════════
+// MAIN EVALUATE
+// ═══════════════════════════════════════════
+
+document.getElementById('btnEvaluate').addEventListener('click', async () => {
+  const queryText = document.getElementById('queryInput').value.trim();
+  const resultText = document.getElementById('resultInput').value.trim();
+  const pinDescText = document.getElementById('pinDescInput').value.trim();
+
+  if (!queryText || !resultText) {
+    alert('Please fill in at least the Query and Result Details sections.');
+    return;
+  }
+
+  const fullContext = `TASK QUERY:\n${queryText}\n\nTASK RESULT DETAILS:\n${resultText}\n\nPIN/VIEWPORT DESCRIPTION:\n${pinDescText || 'Not provided'}`;
+
+  const ratings = [];
+  if (document.getElementById('chkRelevance').checked) ratings.push('relevance');
+  if (document.getElementById('chkAddress').checked) ratings.push('address');
+  if (document.getElementById('chkName').checked) ratings.push('name');
+  if (document.getElementById('chkPin').checked) ratings.push('pin');
+  if (document.getElementById('chkBusiness').checked) ratings.push('business');
+
+  if (!ratings.length) { alert('Select at least one rating dimension.'); return; }
+
+  const btn = document.getElementById('btnEvaluate');
+  const proc = document.getElementById('processingIndicator');
+  btn.disabled = true;
+  proc.classList.add('show');
+
+  const container = document.getElementById('resultsContainer');
+  container.classList.remove('show');
+
+  const results = {};
+  const images = [pinImageB64, mapImageB64];
+
+  // Step 1: Navigational check (needed for relevance)
+  let navResult = null;
+  if (ratings.includes('relevance')) {
+    try {
+      proc.querySelector('span').textContent = 'Checking navigational intent';
+      const navResp = await callLLM(NAVIGATIONAL_PROMPT, `Query text:\n${queryText}`, []);
+      navResult = parseJSON(navResp);
+    } catch (e) {
+      navResult = { navigational: 'NO', reason: 'Error: ' + e.message };
+    }
+  }
+
+  // Run each selected rating
+  for (const dim of ratings) {
+    try {
+      let prompt, userMsg;
+      let dimImages = [];
+
+      switch (dim) {
+        case 'relevance':
+          proc.querySelector('span').textContent = 'Analyzing Map Relevance';
+          prompt = RELEVANCE_PROMPT;
+          userMsg = fullContext + `\n\nNAVIGATIONAL CHECK RESULT: ${navResult ? navResult.navigational + ' — ' + navResult.reason : 'Not determined'}`;
+          dimImages = [mapImageB64];
+          break;
+        case 'address':
+          proc.querySelector('span').textContent = 'Checking Address Accuracy';
+          prompt = ADDRESS_PROMPT;
+          userMsg = fullContext + `\n\nEvaluate the ADDRESS of the RESULT only. Do not evaluate the query address. Follow all steps from the Address Accuracy guidelines. Research the official address via training knowledge.`;
+          break;
+        case 'name':
+          proc.querySelector('span').textContent = 'Checking Name & Category';
+          prompt = NAME_PROMPT;
+          userMsg = fullContext + `\n\nEvaluate the NAME and CATEGORY of the RESULT business only. Strip any number prefix from the result name before comparing. Follow all steps from the Name and Category guidelines.`;
+          break;
+        case 'pin': {
+          proc.querySelector('span').textContent = 'Evaluating Pin Accuracy';
+          const pinLines = resultText.split('\n').map(l => l.trim()).filter(Boolean);
+          const pinSkip = ['address', 'classification', 'distance', 'lat,', 'lat '];
+          let pinName = '', pinAddr = '', pinLatLng = '';
+          for (const line of pinLines) {
+            const lower = line.toLowerCase();
+            if (!pinName && !pinSkip.some(sw => lower.startsWith(sw))) pinName = line.replace(/^\d+\s+/, '').replace(/\s*(RATING THIS RESULT|\(.*?\))\s*/gi, '').trim();
+            if (!pinAddr && lower.startsWith('address')) pinAddr = line.replace(/^address[:\s|]+/i, '').trim();
+            if (lower.startsWith('lat')) pinLatLng = line.replace(/^lat[,\s]*lng[:\s]*/i, '').trim();
+          }
+          console.log('[pin] Parsed:', pinName, '|', pinAddr);
+          prompt = PIN_PROMPT;
+          userMsg = fullContext + `\n\nRESULT BUSINESS NAME FOR PIN EVALUATION: "${pinName}"\nRESULT ADDRESS: "${pinAddr}"\nCOORDINATES: ${pinLatLng}`;
+          dimImages = [pinImageB64];
+          break;
+        }
+        case 'business': {
+          proc.querySelector('span').textContent = 'Researching Business Status';
+          const bizLines = resultText.split('\n').map(l => l.trim()).filter(Boolean);
+          const bizSkip = ['address', 'classification', 'distance', 'lat,', 'lat '];
+          let bizName = '', bizAddr = '';
+          for (const line of bizLines) {
+            const lower = line.toLowerCase();
+            if (!bizName && !bizSkip.some(sw => lower.startsWith(sw))) bizName = line.replace(/^\d+\s+/, '').replace(/\s*(RATING THIS RESULT|\(.*?\))\s*/gi, '').trim();
+            if (!bizAddr && lower.startsWith('address')) bizAddr = line.replace(/^address[:\s|]+/i, '').trim();
+          }
+          console.log('[business] Parsed:', bizName, '|', bizAddr);
+          const bizPrompt = BUSINESS_PROMPT;
+          const bizMsg = fullContext + `\n\nRESULT BUSINESS TO RESEARCH: "${bizName}"\nRESULT ADDRESS: "${bizAddr}"\n\nYou MUST perform live web searches now. Search for:\n1. "${bizName} ${bizAddr} open OR closed 2025"\n2. "${bizName} store locator"\n3. "${bizName} ${bizAddr} yelp"\n4. "${bizName} permanently closed Des Moines"\n\nDo NOT use training data. Only report what your live searches find. If the official store locator does not list this specific address, tick Closed. If recent reviews within 6 months exist, it is likely open. Report exact URLs and dates found.`;
+          try {
+            const bizResp = await callGrokSearch(bizPrompt, bizMsg);
+            const bizParsed = parseJSON(bizResp);
+            results[dim] = { parsed: bizParsed, raw: typeof bizResp === 'string' ? bizResp : JSON.stringify(bizResp) };
+          } catch (bizErr) {
+            results[dim] = { parsed: null, raw: 'Error: ' + bizErr.message };
+          }
+          break;
+        }
+      }
+
+      if (dim !== 'business') {
+        const resp = await callLLM(prompt, userMsg, dimImages);
+        const parsed = parseJSON(resp);
+        results[dim] = { parsed, raw: resp };
+      }
+    } catch (e) {
+      results[dim] = { parsed: null, raw: 'Error: ' + e.message };
+    }
+  }
+
+  // Render results
+  renderResults(results, navResult);
+  container.classList.add('show');
+  btn.disabled = false;
+  proc.classList.remove('show');
+});
+
+function renderResults(results, navResult) {
+  const summaryGrid = document.getElementById('summaryGrid');
+  const tabBar = document.getElementById('tabBar');
+  const tabPanels = document.getElementById('tabPanels');
+
+  summaryGrid.innerHTML = '';
+  tabBar.innerHTML = '';
+  tabPanels.innerHTML = '';
+
+  if (navResult) {
+    summaryGrid.innerHTML += `<div class="summary-cell"><div class="summary-cell-label">Navigational</div><div class="summary-cell-value">${escHtml(navResult.navigational || '?')}</div></div>`;
+  }
+
+  const dimLabels = {
+    relevance: { label: 'Relevance', icon: '🗺', ratingKey: 'rating' },
+    address: { label: 'Address', icon: '📍', ratingKey: 'rating' },
+    name: { label: 'Name & Cat.', icon: '🏷', ratingKey: 'step5_combined_rating' },
+    pin: { label: 'Pin', icon: '📌', ratingKey: 'rating' },
+    business: { label: 'Business', icon: '🏢', ratingKey: 'closed_checkbox' },
+  };
+
+  const dims = Object.keys(results);
+  dims.forEach((dim, idx) => {
+    const info = dimLabels[dim];
+    const r = results[dim];
+    const rating = r.parsed ? (r.parsed[info.ratingKey] || '?') : 'Error';
+
+    // Summary cell
+    summaryGrid.innerHTML += `<div class="summary-cell"><div class="summary-cell-label">${info.icon} ${info.label}</div><div class="summary-cell-value"><span class="rating-badge ${getRatingClass(rating)}">${escHtml(rating)}</span></div></div>`;
+
+    // Tab button
+    tabBar.innerHTML += `<button class="tab-btn ${idx === 0 ? 'active' : ''}" data-tab="${dim}">${info.icon} ${info.label}</button>`;
+
+    // Tab panel
+    let panelContent = '';
+    if (r.parsed) {
+      const fullAnalysis = r.parsed.full_analysis || '';
+      const ratingFields = ['rating', 'combined_rating', 'step5_combined_rating', 'step3_name_rating', 'step4_category_rating'];
+      const skipFields = new Set(['full_analysis']);
+      const entries = Object.entries(r.parsed).filter(([k]) => !skipFields.has(k));
+      panelContent = entries.map(([k, v]) => {
+        const label = k.replace(/_/g, ' ');
+        if (typeof v === 'object' && v !== null) {
+          // Render nested objects as clean rows
+          const subRows = Object.entries(v).map(([sk, sv]) => {
+            if (typeof sv === 'object' && sv !== null) {
+              return `<div style="margin:.2rem 0 .2rem .8rem;font-size:.68rem"><strong style="color:var(--accent)">${sk.replace(/_/g,' ')}:</strong> ${escHtml(JSON.stringify(sv))}</div>`;
+            }
+            const isVerdict = sk === 'verdict';
+            const verdictBadge = isVerdict ? `<span class="rating-badge ${getRatingClass(String(sv))}" style="font-size:.65rem;padding:.15rem .45rem">${escHtml(String(sv))}</span>` : escHtml(String(sv));
+            return `<div style="margin:.2rem 0 .2rem .8rem;font-size:.68rem"><strong style="color:var(--muted)">${sk.replace(/_/g,' ')}:</strong> ${verdictBadge}</div>`;
+          }).join('');
+          return `<div class="result-field"><strong>${label}:</strong>${subRows}</div>`;
+        }
+        if (ratingFields.includes(k)) {
+          return `<div class="result-field"><strong>${label}:</strong> <span class="rating-badge ${getRatingClass(String(v))}">${escHtml(String(v))}</span></div>`;
+        }
+        return `<div class="result-field"><strong>${label}:</strong> ${escHtml(String(v))}</div>`;
+      }).join('');
+      if (fullAnalysis) {
+        panelContent += `<div class="step-divider"></div><div class="result-title">Full Analysis</div><div class="result-text">${escHtml(fullAnalysis)}</div>`;
+      }
+    } else {
+      panelContent = `<div class="result-text">${escHtml(r.raw)}</div>`;
+    }
+
+    tabPanels.innerHTML += `<div class="tab-panel ${idx === 0 ? 'show' : ''}" data-panel="${dim}">${panelContent}</div>`;
+  });
+
+  // Tab switching
+  tabBar.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabBar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      tabPanels.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('show'));
+      tabPanels.querySelector(`[data-panel="${btn.dataset.tab}"]`).classList.add('show');
+    });
+  });
+}
+
+// Reset
+document.getElementById('btnReset').addEventListener('click', () => {
+  document.getElementById('queryInput').value = '';
+  document.getElementById('resultInput').value = '';
+  document.getElementById('pinDescInput').value = '';
+  document.getElementById('resultsContainer').classList.remove('show');
+  // Reset images
+  ['pinUploadZone', 'mapUploadZone'].forEach((zoneId, i) => {
+    const inputId = i === 0 ? 'pinImageInput' : 'mapImageInput';
+    const zone = document.getElementById(zoneId);
+    const icon = i === 0 ? '📌' : '🗺';
+    if (i === 0) pinImageB64 = null; else mapImageB64 = null;
+    zone.classList.remove('has-image');
+    zone.innerHTML = `<input type="file" accept="image/*" id="${inputId}"><span class="upload-icon">${icon}</span><span class="upload-label">Drop or click to upload</span>`;
+    setupUpload(zoneId, inputId, i === 0 ? (v) => pinImageB64 = v : (v) => mapImageB64 = v);
+  });
+});
+</script>
+</body>
+</html>

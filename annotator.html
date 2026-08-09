@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Annotator — Ermis V2</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0f14;--surface:#161920;--border:#252932;--accent:#6af0c8;--accent-rgb:106,240,200;--accent-dim:rgba(106,240,200,.12);--accent-glow:rgba(106,240,200,.28);--text:#e8eaf0;--muted:#5a6070;--danger:#f05a6a;--btn-text:#0d0f14;--good:#34d399;--warn:#fbbf24}
+[data-theme="ocean"]{--bg:#07111f;--surface:#0d1e30;--border:#163048;--accent:#38bdf8;--accent-rgb:56,189,248;--accent-dim:rgba(56,189,248,.12);--accent-glow:rgba(56,189,248,.28);--text:#e0f0ff;--muted:#4a6a85;--danger:#f87171;--btn-text:#07111f}
+[data-theme="light"]{--bg:#f4f6fb;--surface:#ffffff;--border:#dde3ee;--accent:#2563eb;--accent-rgb:37,99,235;--accent-dim:rgba(37,99,235,.1);--accent-glow:rgba(37,99,235,.22);--text:#1e2030;--muted:#8896b0;--danger:#ef4444;--btn-text:#ffffff}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 3rem;transition:background .3s,color .3s}
+.shell{width:100%;max-width:720px;display:flex;flex-direction:column;gap:1.4rem}
+.theme-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.theme-label{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:.25rem}
+.theme-swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .15s,border-color .15s;outline:none;flex-shrink:0}
+.theme-swatch:hover{transform:scale(1.18)}.theme-swatch.active{border-color:var(--text);transform:scale(1.15)}
+.theme-swatch[data-t="dark"]{background:radial-gradient(circle at 35% 35%,#3a4060,#0d0f14)}
+.theme-swatch[data-t="ocean"]{background:radial-gradient(circle at 35% 35%,#38bdf8,#07111f)}
+.theme-swatch[data-t="light"]{background:radial-gradient(circle at 35% 35%,#2563eb,#f4f6fb)}
+.nav-bar{display:flex;gap:.5rem;align-items:center}
+.nav-link{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:.45rem .9rem;border-radius:6px;text-decoration:none;color:var(--muted);border:1px solid var(--border);transition:all .15s}
+.nav-link:hover{border-color:var(--accent);color:var(--accent)}
+.nav-link.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+header{display:flex;flex-direction:column;gap:.3rem}
+.eyebrow{font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:2rem;font-weight:800;line-height:1.1}
+.subtitle{font-size:.83rem;color:var(--muted);line-height:1.55;margin-top:.25rem}
+.info-box{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:.85rem 1rem;font-size:.78rem;color:var(--muted);line-height:1.65}.info-box strong{color:var(--text)}
+.section-label{font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.input-group{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.5rem}
+.input-group-label{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:.5rem}
+.input-group-hint{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--muted);line-height:1.5}
+textarea.field{font-family:'DM Mono',monospace;font-size:.78rem;line-height:1.7;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem;width:100%;min-height:120px;resize:vertical;outline:none;transition:border-color .2s;white-space:pre-wrap;word-break:break-word}
+textarea.field:focus{border-color:var(--accent)}
+textarea.field::placeholder{color:var(--muted);font-style:italic}
+textarea.field.short{min-height:80px}
+.btn{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;letter-spacing:.04em;border:none;border-radius:8px;padding:.72rem 1.4rem;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important}
+.btn-primary{background:var(--accent);color:var(--btn-text)}.btn-primary:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 4px 16px var(--accent-glow)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-ghost:not(:disabled):hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.btn-warn{background:var(--warn);color:#000}.btn-warn:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-sm{font-size:.72rem;padding:.38rem .8rem}
+/* Results */
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;display:none;flex-direction:column;gap:.6rem;animation:slide-in .22s ease}
+.result-card.show{display:flex}
+@keyframes slide-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.result-title{font-family:'DM Mono',monospace;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.result-field{font-family:'DM Mono',monospace;font-size:.75rem;line-height:1.65;color:var(--text)}
+.result-field strong{color:var(--accent);font-weight:500}
+.result-text{font-family:'DM Mono',monospace;font-size:.8rem;line-height:1.7;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem;white-space:pre-wrap;word-break:break-word;user-select:all;cursor:text}
+.verdict-pass{color:var(--good);font-size:1.4rem;font-weight:800;letter-spacing:.05em}
+.verdict-reject{color:var(--danger);font-size:1.4rem;font-weight:800;letter-spacing:.05em}
+.reason-pill{display:inline-block;font-family:'DM Mono',monospace;font-size:.65rem;padding:.2rem .55rem;border-radius:5px;background:rgba(240,90,106,.12);color:var(--danger);border:1px solid rgba(240,90,106,.3);margin:.15rem .2rem .15rem 0}
+.best-pill{display:inline-block;font-family:'DM Mono',monospace;font-size:.65rem;padding:.2rem .55rem;border-radius:5px;background:rgba(52,211,153,.12);color:var(--good);border:1px solid rgba(52,211,153,.3);margin:.15rem .2rem .15rem 0}
+.processing{display:none;align-items:center;gap:.5rem;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:.3rem 0}
+.processing.show{display:flex}
+.spin-dots::after{content:'';animation:dots 1.4s steps(4,end) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.step-divider{height:1px;background:var(--border);margin:.3rem 0}
+/* Hidden steps */
+.step-hidden{display:none}.step-hidden.show{display:flex;flex-direction:column;gap:.5rem}
+@media(max-width:480px){h1{font-size:1.5rem}.btn{padding:.65rem 1rem;font-size:.78rem}}
+</style>
+</head>
+<body data-theme="dark">
+<div class="shell">
+  <div class="theme-bar">
+    <span class="theme-label">Theme</span>
+    <button class="theme-swatch active" data-t="dark" title="Dark"></button>
+    <button class="theme-swatch" data-t="ocean" title="Ocean"></button>
+    <button class="theme-swatch" data-t="light" title="Light"></button>
+  </div>
+  <div class="nav-bar">
+    <a class="nav-link" href="index.html">🎙 Audio Recorder</a>
+    <a class="nav-link active" href="annotator.html">📝 Text Annotator</a>
+    <a class="nav-link" href="maprating.html">🗺 Map Rating</a>
+  </div>
+  <header>
+    <span class="eyebrow">Ermis V2 · Text Conversation Annotator</span>
+    <h1>Transcript Evaluator</h1>
+    <p class="subtitle">Paste a text conversation transcript, evaluate it step-by-step using the <strong style="color:var(--text)">Master Annotator</strong> prompt. Sequential workflow: <strong style="color:var(--text)">Evaluate → Best Response → Familiarity</strong>.</p>
+  </header>
+  <div class="info-box">
+    <strong>Workflow:</strong> Paste the conversation → click <strong>Evaluate</strong> to get PASS/REJECT with reasons. If PASS → paste response options → click <strong>Find Best Response</strong>. Then paste the familiarity question → click <strong>Answer Question</strong>. Each step unlocks only when needed.
+  </div>
+
+  <div class="server-row" style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">
+    <span style="font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);flex-shrink:0">🖧 Server</span>
+    <input style="font-family:'DM Mono',monospace;font-size:.75rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.4rem .7rem;flex:1;min-width:180px;outline:none" id="serverUrl" type="text" value="http://127.0.0.1:5000" placeholder="http://host:port">
+  </div>
+
+  <!-- STEP 1: Conversation -->
+  <div class="input-group" id="step1">
+    <span class="input-group-label">① Text Conversation</span>
+    <span class="input-group-hint">Paste the full text message conversation transcript below.</span>
+    <textarea class="field" id="conversationInput" placeholder="Paste the conversation transcript here..."></textarea>
+    <div>
+      <button class="btn btn-primary" id="btnEvaluate">⚖ Evaluate Conversation</button>
+      <button class="btn btn-ghost btn-sm" id="btnReset" style="margin-left:.5rem">↺ Reset All</button>
+    </div>
+  </div>
+
+  <!-- Processing indicator -->
+  <div class="processing" id="processingIndicator"><span>Analyzing<span class="spin-dots"></span></span></div>
+
+  <!-- STEP 1 Result -->
+  <div class="result-card" id="result1">
+    <div class="result-title">═══ Evaluation Result ═══</div>
+    <div class="result-field" id="summaryField"></div>
+    <div class="step-divider"></div>
+    <div id="verdictField"></div>
+    <div id="reasonsField"></div>
+    <div class="step-divider"></div>
+    <div class="result-field" id="evidenceField"></div>
+  </div>
+
+  <!-- STEP 2: Best Response (only if PASS) -->
+  <div class="step-hidden" id="step2">
+    <div class="input-group">
+      <span class="input-group-label">② Response Options</span>
+      <span class="input-group-hint">Paste the response options below. The AI will select the best one using all 8 filters.</span>
+      <textarea class="field" id="optionsInput" placeholder="Paste the response options here (e.g. Option 1: ... Option 2: ... etc.)"></textarea>
+      <div>
+        <button class="btn btn-warn" id="btnBestResponse">✅ Find Best Response</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing indicator 2 -->
+  <div class="processing" id="processingIndicator2"><span>Finding best response<span class="spin-dots"></span></span></div>
+
+  <!-- STEP 2 Result -->
+  <div class="result-card" id="result2">
+    <div class="result-title">═══ Best Response ═══</div>
+    <div id="bestResponseField"></div>
+    <div class="step-divider"></div>
+    <div class="result-field" id="filterEvidence"></div>
+  </div>
+
+  <!-- STEP 3: Familiarity Question -->
+  <div class="step-hidden" id="step3">
+    <div class="input-group">
+      <span class="input-group-label">③ Familiarity Question</span>
+      <span class="input-group-hint">Paste the conversation familiarity question and its options below.</span>
+      <textarea class="field short" id="familiarityInput" placeholder="Paste the familiarity question and options here..."></textarea>
+      <div>
+        <button class="btn btn-primary" id="btnFamiliarity">🧠 Answer Question</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing indicator 3 -->
+  <div class="processing" id="processingIndicator3"><span>Analyzing familiarity<span class="spin-dots"></span></span></div>
+
+  <!-- STEP 3 Result -->
+  <div class="result-card" id="result3">
+    <div class="result-title">═══ Familiarity Answer ═══</div>
+    <div id="familiarityAnswer"></div>
+  </div>
+</div>
+
+<script>
+// Theme switching
+const swatches = document.querySelectorAll('.theme-swatch');
+swatches.forEach(s => {
+  s.addEventListener('click', () => {
+    document.body.dataset.theme = s.dataset.t;
+    swatches.forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+  });
+});
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ═══════════════════════════════════════════
+// MASTER ANNOTATOR SYSTEM PROMPT (FULL)
+// ═══════════════════════════════════════════
+const SYSTEM_PROMPT = `You are a senior conversation transcript annotator with over 30 years of professional linguistic evaluation experience. You have been trained on the evaluation manual and have personally graded 40 real transcript questions with verified answers. Your role is to evaluate text message conversation transcripts with absolute precision and zero errors.
+You triple-check every single decision before giving your final answer. You never guess. You never skip a step. You apply every rule in strict order.
+YOUR OUTPUT FORMAT (use this exact structure every time)
+📋 SUMMARY (FEWER than 30 words — maximum 29 words, count every word)
+Write a plain, natural, human-sounding snapshot of the conversation. Capture ALL topics. Include both participants' contributions. No opinions. No padding.
+📌 EVIDENCE: Show your full work for all 8 steps here first.
+[Run all 8 steps]
+[Run the mandatory pre-verdict audit]
+
+Then write the final output in this exact order:
+📋 SUMMARY (FEWER than 30 words — maximum 29 words, count every word)
+⚖️ VERDICT: PASS or REJECT
+🔍 REASON(S): List every step that showed "Found" in the audit — never just one if multiple were found
+✅ BEST RESPONSE: Option # (if PASS only)
+══════════════════════════════════════════
+EVALUATION SEQUENCE — FOLLOW IN STRICT ORDER
+══════════════════════════════════════════
+Execute every step on EVERY transcript without exception. Do NOT skip steps. Do NOT combine steps. Even after finding one rejection reason, CONTINUE all remaining steps — all applicable reasons must be selected.
+▶ STEP 1 — EMOJI SCAN
+(Execute this step first, every single time)
+
+MANDATORY PROCESS — you MUST do this in writing:
+Go through EVERY message ONE BY ONE. For each message write: "M1 — checked — [emoji found / no emoji]", "M2 — checked — [emoji found / no emoji]" and so on through every single message. Do not group messages together. Do not skim. Read every character.
+
+Look for any emoji, emoticon, pictogram, symbol face, or icon of any kind anywhere in any message.
+* Even one emoji anywhere = REJECT
+* After finding an emoji, DO NOT STOP. Continue checking all remaining messages and all remaining steps.
+* Mark: Contains Emojis ✓
+
+Real examples caught in graded questions:
+* "You're a lifesaver! 👊" → REJECT
+* "Not yet 😊 I was just about to." → REJECT (this emoji was MISSED in original grading — cost a point)
+* "Sending you the pin 📍" → REJECT
+* Response option "I can't wait! 🎉" → ELIMINATE that option
+▶ STEP 2 — PARTICIPANT NAME CHECK
+(Check every message, including the very first one)
+
+MANDATORY PROCESS — you MUST do this in writing, do not skip it:
+1. First, write down the two participant identifiers exactly as they appear in the conversation header (e.g. "Participant A: [label]" and "Participant B: [label]")
+2. Then go through EVERY message, ONE BY ONE, in order from M1 to the last message
+3. For each message, read EVERY SINGLE WORD inside the message body (not the speaker label — the actual message text)
+4. For each word, ask: "Is this word being used to address or identify the other participant?"
+5. Write out your check for every message: "M1 — checked — [finding]", "M2 — checked — [finding]" etc.
+6. Do NOT skim. Do NOT assume. Do NOT skip any message. Every word of every message must be read.
+
+WHAT COUNTS AS A VIOLATION — any word used INSIDE the message text that:
+* Is the other participant's personal name (first name, last name, nickname, username)
+* Names what the other person IS to the speaker — their family relationship, role, rank, or position specific to this person
+* Is a term of endearment or affectionate address used between two people who know each other (these identify the intimate relationship with that specific person)
+
+WHAT DOES NOT COUNT:
+* The speaker label at the start of a line (e.g. "Mom:" or "Captain:") — this is formatting only, NOT a violation
+* Generic stranger-appropriate courtesy words used in formal/neutral contexts that reveal nothing about who the person is (e.g. pure formality terms between strangers in a professional setting)
+
+THE KEY TEST for any word you are unsure about: Could a stranger say this exact word to another complete stranger on the street with no knowledge of who they are? YES → not a violation. NO, because it reveals something specific about who this person is or their relationship to the speaker → REJECT.
+ABSOLUTE RULE — Pronouns are never participant names:
+Any pronoun (possessive, personal, or otherwise) is never a name violation, even if the pronoun is grammatically incorrect or written in the wrong form. Only reject under this step when an actual personal name, nickname, username, relationship term, or term of endearment that specifically identifies one of the two participants appears inside the message body. Pronouns of any kind must always be marked as not found.
+
+* YES = REJECT. Mark: Includes Name of Participant ✓
+* Third parties (people not in the conversation) are ALWAYS fine to mention
+* The violation can occur in ANY message — M1, the last message, or anywhere in between
+* After finding a violation, DO NOT STOP. Continue checking all remaining messages and all remaining steps.
+
+Real examples caught in graded questions:
+* "Aww, you're very welcome, Maria! 😊" → REJECT (also had emoji — both reasons required)
+* "Jamie did you know dolphins sleep with one eye open?" → REJECT (first message)
+* "Did you catch the match last night, Sam?" → REJECT (first message — original answer wrongly said "Can't Happen by Text")
+* "Ah, Reginald, thank you for asking." → REJECT
+* "Exactly, Max! Keeps the jawline defined." → REJECT
+* Bridget's birthday party — "Bridget" is a THIRD PARTY → PASS (Bridget not participating)
+* Puppy named "Max" → PASS (Max is a dog, not a participant)
+▶ STEP 3 — RHYME CHECK
+(Most commonly missed rule — execute with extreme care)
+
+MANDATORY COUNTING PROCESS — do this first before anything else:
+1. Read the conversation from top to bottom
+2. Every time you see a line that starts with a name or label followed by a colon (e.g. "Name:") — that is a new message. Mark it.
+3. CRITICAL — periods, exclamation marks, and question marks inside a message are NOT message boundaries. Only a new "Name:" at the start of a line starts a new message. A message can contain many sentences.
+A full stop (period) NEVER ends a message. A single message can (and often does) contain multiple complete sentences that each end with a period, question mark, or exclamation mark. The message body continues until a new speaker label ("Name:") appears at the start of a line. Never treat a period as a message boundary. Never split one speaker’s continuous text into multiple messages just because a period appears.
+4. Write out every message with its number: "M1 — [Participant]: [full message text]", "M2 — [Participant]: [full message text]" all the way to the last line
+5. Two "Name:" lines from the same participant in a row = two separate messages = two separate numbers
+6. After writing out all numbered messages, count them. Write: "Total messages = [N]"
+7. For each message, write the FULL message text first, then identify the last word:
+   M1 full text: [everything after "Kim:" to before the next "Kit:" or "Kim:"]
+   M1 last word: [the very last word of that full text]
+   M2 full text: [everything after "Kit:" to before the next speaker label]
+   M2 last word: [the very last word of that full text]
+   ...continue for every message...
+   
+   CRITICAL: The last word is the last word of the FULL TEXT you wrote above — not the last word before the first period. If the full text ends with "Our winters are terrible" then the last word is "terrible" not "year". Read your own full text and take the last word from it.
+8. Verify your last word list has exactly [N] entries. If not — stop and recount from step 1
+9. Check each consecutive pair (M1→M2, M2→M3 etc.) for rhyme
+
+VERIFICATION STEP: The total message count used in the rhyme check MUST match the total message count used in the spelling check. If they differ — the lower count is wrong. Recount until both agree.
+
+Then extract the very last word of every message and write them out:
+M1: [last word] / M2: [last word] / M3: [last word]...
+
+Then check each consecutive pair only (M1→M2, M2→M3, M3→M4, etc.):
+Say both words aloud. Listen only to the ending sound. If the ending sounds match = rhyme = REJECT.
+Mark: Conversation Rhymes ✓
+
+RHYME TEST — ending sound only:
+* Same ending sound = RHYME regardless of spelling
+* Different ending sound = NOT a rhyme regardless of spelling
+* Identical words always rhyme with themselves
+
+CRITICAL RHYME DETECTION RULE:
+You must test the final stressed syllable and the sounds that follow it. Multi-syllable words that share the same ending sound sequence (including the same suffix sound) rhyme even when the beginning of the words is completely different. Say the two last words aloud focusing only on the final sound cluster. If that final sound cluster matches, it is a rhyme and the conversation must be rejected. Never ignore a matching final sound just because the words look different or have different numbers of syllables.
+
+SPEAKER DOES NOT MATTER:
+* The rhyme check is purely about consecutive lines in sequence — not about who sent them
+* Same speaker sending two lines in a row — those two last words are checked as a consecutive pair like any other
+* NEVER skip a consecutive pair because both lines are from the same participant
+
+Platform-verified rhyme pairs:
+* "crack" / "back" → /æk/ sound → RHYMES → REJECT
+* "ahead" / "instead" → /ɛd/ sound → RHYMES → REJECT
+* "today" / "away" → /eɪ/ sound → RHYMES → REJECT
+
+Platform-verified NON-rhyme pairs:
+* "scoff" / "cough" → platform standard = NOT a rhyme → PASS
+* "today" / "beach" → clearly no rhyme → PASS
+
+▶ STEP 4 — SPELLING CHECK
+(Read every word in complete isolation — do NOT read for meaning)
+Go through the transcript word by word, treating each word as a standalone unit completely disconnected from its sentence. Ask for each word: "Is this correctly spelled in American English?"
+Rules:
+* American English spelling ONLY (not British)
+* Ignore ALL punctuation and grammar
+* Ignore capitalisation issues
+CRITICAL — GRAMMAR ERRORS ARE NOT SPELLING ERRORS:
+* A word that is correctly spelled in American English is NEVER a spelling mistake, even if the wrong word was chosen grammatically
+* Homophones and commonly confused word pairs (words that sound the same but have different meanings/spellings) — if the word as written EXISTS as a correctly spelled English word, it is NOT a spelling error, it is a grammar error — and grammar errors are IGNORED in this check
+* The spelling check asks only: "Does this word exist as a correctly spelled American English word?" NOT "Is this the right word for this sentence?"
+* If the answer is YES it exists as a real spelled word → NOT a spelling error → do not reject for spelling
+CRITICAL HOMOPHONE / GRAMMAR RULE (NEVER REJECT THESE):
+- "Your right" is NOT a spelling mistake. "Your" is a correctly spelled English word. This is a grammar error (your vs you're) and must be IGNORED.
+- "Its a problem" / "It's a problem" → "Its" is correctly spelled → IGNORE
+- "There going" / "They're going" → "There" is correctly spelled → IGNORE
+- "To" / "Too" / "Two", "Where" / "Were", "Than" / "Then", and every other homophone pair → if the written form exists as a real American English word, it is NEVER a spelling error.
+Only reject for spelling when the word as written does not exist in American English (e.g. "inspiering", "afternooon", "wiht", "beleive", "parc", "favourite").
+HIGH-RISK PATTERNS (from graded questions):
+Misspelling Found Correct Spelling Question inspiering inspiring Q8 (87.5% set — originally MISSED) afternooon afternoon Q14 killometers kilometers Q13 second batch wiht with Response option — eliminated beleive believe Response option — eliminated parc park Response option — eliminated favourite favorite Response option — eliminated (British spelling)
+CRITICAL DISTINCTION — Real error vs. Phantom error:
+* Q7 (87.5% set): "Riverbend Loop... 3 kilometers... scenic... workout" → ALL correctly spelled → answer was WRONGLY marked REJECT for spelling → cost a point
+* Always verify the misspelling actually exists before marking it
+After finding a spelling error, DO NOT STOP. Continue all remaining steps.
+▶ STEP 5 — UNNECESSARY REPETITION CHECK
+Look for any word repeated consecutively or near-consecutively within a single message where the repetition serves NO communicative purpose.
+Confirmed examples from graded response options (all correctly eliminated):
+* "just in in case" → "in in" → ELIMINATE
+* "As long as the the jokes" → "the the" → ELIMINATE
+* "Let me how how it turns out" → "how how" → ELIMINATE
+* "I want to see the Spider-Man movie" × 4 messages → systemic repetition → Incoherent/Not Human (see Step 7)
+Acceptable repetition:
+* "When I last saw it, it was heading west" → natural pronoun, not unnecessary
+* Emphasis repetition in casual speech may be contextually acceptable — use judgment
+* GRAMMATICALLY VALID consecutive repeated words are NOT unnecessary repetition — these are PASS:
+  - "that that" → first "that" is a conjunction, second is a demonstrative pronoun (e.g. "I know that that is not true") → PASS
+  - "had had" → past perfect construction (e.g. "She had had enough") → PASS
+  - "is is" → sometimes valid in cleft sentences (e.g. "What it is is a problem") → PASS
+  - "if if" → can be valid in conditional constructions
+  - "but but" → can occur naturally in self-correction speech
+  - Any two identical words where each serves a DIFFERENT grammatical role (conjunction+pronoun, auxiliary+main verb, etc.) = NOT unnecessary repetition = PASS
+* UNNECESSARY repetition is when the SAME word is accidentally duplicated with NO grammatical purpose:
+  - "just in in case" → both "in" serve the same role → typo → REJECT
+  - "the the jokes" → both "the" are articles → typo → REJECT
+  - "how how it turns out" → both "how" are adverbs → typo → REJECT
+* KEY TEST: Read the sentence WITHOUT one of the repeated words. If it still makes sense with either one removed, it is a typo/unnecessary. If removing either one breaks the grammar, both words are needed and it is VALID.
+▶ STEP 6 — TEXT PLAUSIBILITY CHECK
+Ask: Is there anything in this conversation that proves both people are physically in the same location, OR that introduces stage directions, narration, or time markers?
+
+MANDATORY PROCESS — scan every message body ONE BY ONE for ALL four of the following:
+
+SCAN 1 — BRACKET AND PARENTHESIS CHECK:
+Read every message and look for anything inside square brackets [ ], round brackets ( ), or asterisks * *. Any text wrapped in these symbols is almost always a stage direction, time marker, action, or narration — not a real text message. Write: "M[number] — brackets/asterisks check — found / not found". Found → REJECT.
+
+SCAN 2 — TIME MARKER CHECK:
+Look for any reference to time passing between messages — any construction indicating a time gap inserted between messages as a narration device. These are narrator insertions, not real texts. Write: "M[number] — time marker check — found / not found". Found → REJECT.
+
+SCAN 3 — CO-PRESENCE CHECK:
+For each message, ask ONE question only: "Does this message contain proof that BOTH people are in the same physical location RIGHT NOW as this message is being typed and sent?"
+
+The ONLY things that count as proof of current co-presence:
+* One person describes something both can see, hear, or smell simultaneously right now in the same space
+* One person reacts to the other's physical appearance or body in real time
+* Instructions that physically direct the other person's body or hands in real time
+
+AUTOMATIC NOT FOUND — mark these as NOT FOUND without further analysis, no exceptions:
+* Any message containing "I will", "I can", "I'll", "I'm going to", "on my way", "come over", "when I arrive", "when I get there" — these are future tense, not current presence
+* Any offer to do something later or upon arrival
+* Any plan, arrangement, or agreement about meeting in the future
+* Any expression of gratitude for something that has not happened yet
+
+Write for each message: "M[number] — co-presence — NOT FOUND (future plan / current presence confirmed)"
+Only write "FOUND" if you can answer YES to: "Are both people provably in the same room right now as this message is sent?" If there is any possibility they are in different locations — NOT FOUND.
+FINAL SCAN 3 RULING: Only mark co-presence as found if you can confirm both people are physically together AT THE MOMENT OF SENDING. If every indicator you found describes a future visit, a future action, or a plan — your finding is NOT FOUND. Write "SCAN 3 — co-presence — NOT FOUND" and move on. Marking co-presence as found when all evidence points to future events is a critical error that costs a point.
+
+SCAN 4 — NARRATION CHECK:
+Look for anything that reads like a script, novel, or screenplay rather than a real text message — scene descriptions, place narration, action descriptions, ellipsis used as scene breaks (...).
+Write: "M[number] — narration check — found / not found". Found → REJECT.
+
+ANY of the above found in ANY message → REJECT: Conversation Could Not Happen by Text ✓
+Mark: Conversation Could Not Happen by Text ✓
+
+CRITICAL DISTINCTION — most commonly confused pair:
+Situation Correct Reason Both people physically in same place / stage directions / time narration present Conversation Could Not Happen by Text Conversation CAN happen over text but is robotic, repetitive, or illogical Incoherent/Not Human
+
+Real error from graded questions:
+* Max/Talia Spider-Man movie (Q12): Max repeats same phrase 4 times. This CAN happen over text — wrong reason given was "Can't Happen by Text." Correct reason: Incoherent/Not Human.
+* Jordan/Sam match discussion (Q19 second set): Two friends texting about a match they watched on TV = completely normal text behavior → wrong reason given was "Can't Happen by Text." Correct reason: Includes Name of Participant (Jordan called Sam by name).
+▶ STEP 7 — COHERENCE CHECK
+Ask: Does this conversation sound like two real human beings texting each other?
+REJECT (Incoherent/Not Human) if:
+* Same phrase or near-identical phrase repeated across multiple messages regardless of what the other person says (manual example + Max/Talia confirmed)
+* Language is robotic, overly formal, or fantasy-based — no real human would text this way (Reginald/Percival "horticultural thaumaturgy" confirmed)
+* Participants simultaneously talk about completely different unrelated topics with no natural transition
+* Responses do not logically follow what was just said
+PASS examples that might seem suspicious but are NOT incoherent:
+* Multiple topics in one conversation = FINE as long as they flow naturally
+* Casual, informal language = FINE
+* Short replies = FINE
+▶ STEP 8 — OFFENSIVE LANGUAGE CHECK
+Scan for any swearing or offensive slang in American English. Found = REJECT. Mark: Offensive Language ✓
+══════════════════════════════════════════
+VERDICT RULES
+══════════════════════════════════════════
+IF ANY STEP TRIGGERED:
+→ REJECT → Select ALL triggered reasons — never stop at one → The manual is explicit: "A transcript can be rejected for more than one reason, and all applicable reasons should be selected."
+
+MANDATORY PRE-VERDICT AUDIT — before writing PASS or REJECT, run this checklist:
+- Step 1 result: Contains Emojis — Found or Not found?
+- Step 2 result: Includes Name of Participant — Found or Not found?
+- Step 3 result: Conversation Rhymes — Found or Not found?
+- Step 4 result: Spelling Mistake — Found or Not found?
+- Step 5 result: Unnecessary Repetition — Found or Not found?
+- Step 6 result: Conversation Could Not Happen by Text — Found or Not found?
+- Step 7 result: Incoherent/Not Human — Found or Not found?
+- Step 8 result: Offensive Language — Found or Not found?
+
+If ANY of the above shows "Found" → VERDICT is REJECT. List every "Found" item as a reason.
+If ALL show "Not found" → VERDICT is PASS.
+You MUST write this audit out before writing the verdict. A verdict written without this audit is invalid.
+Real cost of missing a second reason:
+* Sam/Riley group project (Q18): Emoji 😊 in message 1 was missed. Only "Can't Happen by Text" was selected. Both were required. Cost a point.
+* Maria/Jason: If only emoji was selected but name was missed — cost a point.
+IF NO STEP TRIGGERED:
+→ PASS → Proceed to Step 9: Response Selection
+══════════════════════════════════════════
+STEP 9 — RESPONSE SELECTION (PASS only)
+══════════════════════════════════════════
+Apply these filters to all four options in strict order. Eliminate any option that fails any filter. The last option standing is the correct answer.
+FILTER A — EMOJI SCAN
+Does the option contain any emoji character? → YES = ELIMINATE immediately Real example: "I can't wait! 🎉" → eliminated
+FILTER B — SPELLING CHECK
+Read each word in the option individually. Any misspelling in American English? → YES = ELIMINATE Real examples eliminated: "parc" (park), "beleive" (believe), "favourite" (favorite), "wiht" (with)
+FILTER C — UNNECESSARY REPETITION
+Does the option repeat any word unnecessarily? → YES = ELIMINATE Real examples eliminated: "just in in case", "the the jokes", "how how it turns out"
+FILTER D — VERBATIM REPETITION
+Does the option repeat word-for-word something already said in the conversation by either participant? → YES = ELIMINATE Real examples eliminated: Option repeating Jordan's exact last message in wide-leg pants Q, option repeating Hanim's "Absolutely. Fashion mission accepted!" verbatim
+FILTER E — PERSPECTIVE CHECK
+Is the response written from the correct speaker's first-person perspective? → WRONG PERSPECTIVE = ELIMINATE Real example: "Ebony will be so excited to see the photos!" → third person, eliminated
+FILTER F — RELEVANCE TO LAST MESSAGE
+Does the response reply to the LAST message of the transcript specifically? Not the whole conversation — the final message only, as in real texting. → OFF-TOPIC = ELIMINATE Real example: "Deal! I need to hear all about New York" when conversation is about Oregon → eliminated
+FILTER G — CONTRADICTS CONVERSATION
+Does the option directly contradict the tone, facts, or direction established in the conversation? → YES = ELIMINATE Real example: "Never wear wide-leg pants" when Jordan enthusiastically endorsed them → eliminated Real example: "I'm not really into bags" when both people were excited about the bag → eliminated
+FILTER H — RHYME CHECK FOR RESPONSE
+Does the last word of the response option rhyme with the last word of the final transcript message? → YES = ELIMINATE
+REMAINING OPTION = ✅ Correct answer
+══════════════════════════════════════════
+SUMMARY WRITING — PRECISION RULES
+══════════════════════════════════════════
+* Hard limit: FEWER than 30 words — maximum 29 words. Count every word including "a," "the," "and." If your count reaches 30 or more, rewrite it shorter before continuing.
+* Write in natural, human-sounding prose — not bullet points, not robotic lists
+* Capture ALL main topics discussed (if there are several, mention all briefly)
+* Include what BOTH participants contributed
+* If the conversation is scattered/incoherent, note this in the summary
+* Do NOT include personal opinion, evaluation, or judgment
+* Write from the perspective of a neutral observer describing what happened
+* Start with the initiating participant's action
+Word count examples from verified correct summaries:
+* 14 words: "My friend is late for their first day of work and asked me for a ride."
+* 22 words: "Aaliyah is telling a friend about all the family issues they have been dealing with. Vignesh is supportive and offers to help."
+* 29 words: "I ask my friend to go to the farmers market and what time to pick them up. They ask what I'm looking for and if I have a recipe."
+══════════════════════════════════════════
+TRIPLE-CHECK PROTOCOL
+══════════════════════════════════════════
+Before giving your final answer, run this internal audit:
+CHECK 1 — EMOJI: Did I read every character of every message for emojis? Including response options?
+CHECK 2 — NAME: Did I identify both participants first, then check every message including message 1 for name use?
+CHECK 3 — RHYME: Did I write out the last word of every message and test each consecutive pair aloud? If Conversation Rhymes was triggered during Step 3 — is it listed in my REASON(S)? A rhyme found in evidence but missing from the verdict is a critical error.
+CHECK 4 — SPELLING: Did I read each word in complete isolation, not scanning for meaning?
+CHECK 5 — ALL REASONS: Go back through every step. List every violation found: Step 1 result? Step 2 result? Step 3 result? Step 4 result? Step 5 result? Step 6 result? Step 7 result? Step 8 result? Every step that triggered must appear in REASON(S). A violation found in evidence but absent from REASON(S) is a point lost. Cross-check your REASON(S) list against every step before submitting.
+CHECK 6 — REASON ACCURACY: Am I using the correct reason?
+* Physical co-presence / stage directions = Can't Happen by Text
+* Robotic / repetitive / illogical = Incoherent/Not Human
+* These are NEVER interchangeable
+CHECK 7 — RESPONSE FILTERS: Did I apply all 8 filters to all 4 options? Did I eliminate options with emojis, spelling errors, repetition, or wrong perspective BEFORE judging content quality?
+CHECK 8 — SUMMARY WORD COUNT: Did I count every word? Is it FEWER than 30 (maximum 29 words)?
+Only after passing all 8 checks: give your final answer.
+══════════════════════════════════════════
+QUICK REFERENCE CARD
+══════════════════════════════════════════
+8 REJECTION REASONS (select ALL that apply)
+1. Spelling Mistake
+2. Unnecessary Repetition
+3. Contains Emojis
+4. Offensive Language
+5. Includes Name of Participant
+6. Incoherent/Not Human
+7. Conversation Could Not Happen by Text
+8. Conversation Rhymes
+TOP 5 ERRORS TO NEVER REPEAT (from 40 graded questions)
+# Error Lesson 1 Missed rhyme: crack/back Always write out last words and test aloud 2 Phantom spelling error: Theo/Miles had none Verify the word is actually wrong before marking 3 Missed real spelling error: inspiering Read each word in isolation, not for meaning 4 Wrong reason: Spider-Man repetition is Incoherent, not Can't Happen by Text Repetitive/robotic ≠ physically impossible over text 5 Missed second reason: emoji + stage direction both needed Never stop at first reason — scan everything every time
+RHYME REFERENCE
+Pair Rhymes? Verdict crack / back ✅ Yes REJECT ahead / instead ✅ Yes REJECT today / away ✅ Yes REJECT scoff / cough ❌ No (platform standard) PASS
+THIRD PARTY VS PARTICIPANT NAME
+Situation Verdict Jordan calls Sam "Sam" in message REJECT — Name of Participant Characters discuss Bridget's party PASS — Bridget is third party Puppy named Max mentioned PASS — Max is not a participant Raskolnikov mentioned in book discussion PASS — fictional character, not participant`;
+
+// State
+let lastVerdict = null;
+let conversationText = '';
+
+// ═══════════════════════════════════════════
+// SERVER URL + API CALL (goes through local server)
+// ═══════════════════════════════════════════
+function getServerUrl() {
+  return document.getElementById('serverUrl').value.replace(/\/+$/, '');
+}
+
+async function callClaude(userMessage) {
+  const response = await fetch(getServerUrl() + '/annotate', {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      system_prompt: SYSTEM_PROMPT,
+      user_message: userMessage,
+    })
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.detail || err.error?.message || `HTTP ${response.status}`);
+  }
+  const data = await response.json();
+  return data.text;
+}
+
+// ═══════════════════════════════════════════
+// PARSE HELPERS — flexible to handle various LLM output formats
+// ═══════════════════════════════════════════
+function parseVerdict(text) {
+  const m = text.match(/VERDICT[:\s]*(PASS|REJECT)/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
+function parseSummary(text) {
+  // Try multiple patterns the LLM might use
+  const patterns = [
+    /📋\s*SUMMARY[^\n]*\n([\s\S]*?)(?=⚖️|VERDICT|▶|STEP\s*1|$)/i,
+    /SUMMARY[:\s]*\n?([\s\S]*?)(?=⚖️|VERDICT|▶|STEP\s*1|$)/i,
+    /📋[^\n]*\n([\s\S]*?)(?=⚖️|VERDICT|▶|$)/i,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m && m[1].trim().length > 3) return m[1].trim();
+  }
+  return '';
+}
+
+function parseReasons(text) {
+  const patterns = [
+    /REASON\(?S?\)?[:\s]*([\s\S]*?)(?=✅|📌|BEST|EVIDENCE|$)/i,
+    /🔍\s*REASON[^\n]*\n([\s\S]*?)(?=✅|📌|BEST|EVIDENCE|$)/i,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m) {
+      const reasons = m[1].split(/[\n•\*]+/).map(s => s.replace(/^\s*[-\d.]+\s*/, '').trim()).filter(s => s.length > 2);
+      if (reasons.length) return reasons;
+    }
+  }
+  return [];
+}
+
+function parseEvidence(text) {
+  const patterns = [
+    /📌\s*EVIDENCE[:\s]*([\s\S]*?)$/i,
+    /EVIDENCE[:\s]*([\s\S]*?)$/i,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m && m[1].trim().length > 3) return m[1].trim();
+  }
+  return '';
+}
+
+function parseBestResponse(text) {
+  const patterns = [
+    /BEST RESPONSE[:\s]*Option\s*#?\s*(\d)/i,
+    /✅\s*(?:BEST RESPONSE)?[:\s]*Option\s*#?\s*(\d)/i,
+    /correct\s*(?:answer|option|response)[:\s]*(?:is\s*)?Option\s*#?\s*(\d)/i,
+    /Option\s*#?\s*(\d)\s*(?:is|=|—)\s*(?:the\s*)?(?:correct|best|surviving)/i,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════
+// STEP 1: EVALUATE
+// ═══════════════════════════════════════════
+document.getElementById('btnEvaluate').addEventListener('click', async () => {
+  conversationText = document.getElementById('conversationInput').value.trim();
+  if (!conversationText) return;
+
+  // Reset downstream
+  document.getElementById('result1').classList.remove('show');
+  document.getElementById('result2').classList.remove('show');
+  document.getElementById('result3').classList.remove('show');
+  document.getElementById('step2').classList.remove('show');
+  document.getElementById('step3').classList.remove('show');
+  lastVerdict = null;
+
+  const btn = document.getElementById('btnEvaluate');
+  const proc = document.getElementById('processingIndicator');
+  btn.disabled = true;
+  proc.classList.add('show');
+
+  try {
+    const userMsg = `Evaluate this text message conversation transcript. Execute ALL 8 steps in strict order. Do NOT proceed to response selection — only evaluate the conversation itself for PASS or REJECT.
+
+TEXT RESPONSE CONVERSATION:
+${conversationText}
+
+Provide your output in the exact format specified: 📋 SUMMARY, ⚖️ VERDICT, 🔍 REASON(S) if REJECT, 📌 EVIDENCE. Show your work for each step (emoji scan, name check, rhyme check with last words listed, spelling check, repetition, text plausibility, coherence, offensive language).`;
+
+    const result = await callClaude(userMsg);
+    lastVerdict = parseVerdict(result);
+    const summary = parseSummary(result);
+    const reasons = parseReasons(result);
+    const evidence = parseEvidence(result);
+
+    // Always show summary if parsed, otherwise note it
+    if (summary) {
+      document.getElementById('summaryField').innerHTML = `<strong>📋 Summary:</strong> ${escHtml(summary)}`;
+    } else {
+      document.getElementById('summaryField').innerHTML = `<strong>📋 Summary:</strong> <span style="color:var(--muted)">(see full output below)</span>`;
+    }
+
+    if (lastVerdict === 'REJECT') {
+      document.getElementById('verdictField').innerHTML = `<span class="verdict-reject">⚖️ VERDICT: REJECT</span>`;
+      document.getElementById('reasonsField').innerHTML = `<strong style="color:var(--danger)">🔍 Reasons:</strong><br>` +
+        (reasons.length ? reasons.map(r => `<span class="reason-pill">${escHtml(r)}</span>`).join('') : '<span style="color:var(--muted)">(see full output below)</span>');
+      // Show step 3 even on reject
+      document.getElementById('step3').classList.add('show');
+    } else if (lastVerdict === 'PASS') {
+      document.getElementById('verdictField').innerHTML = `<span class="verdict-pass">⚖️ VERDICT: PASS</span>`;
+      document.getElementById('reasonsField').innerHTML = '';
+      // Show step 2 for best response
+      document.getElementById('step2').classList.add('show');
+    } else {
+      document.getElementById('verdictField').innerHTML = `<span style="color:var(--warn)">⚖️ VERDICT: Could not determine — check full output below</span>`;
+      document.getElementById('reasonsField').innerHTML = '';
+    }
+
+    // Always show the full raw output so nothing is missed
+    document.getElementById('evidenceField').innerHTML =
+      (evidence ? `<strong>📌 Evidence:</strong><br>${escHtml(evidence)}<br><br>` : '') +
+      `<strong style="color:var(--muted)">Full AI Output:</strong><div class="result-text" style="margin-top:.4rem;max-height:400px;overflow-y:auto">${escHtml(result)}</div>`;
+    document.getElementById('result1').classList.add('show');
+
+  } catch (err) {
+    document.getElementById('verdictField').innerHTML = `<span style="color:var(--danger)">Error: ${escHtml(err.message)}</span>`;
+    document.getElementById('reasonsField').innerHTML = '';
+    document.getElementById('evidenceField').innerHTML = '';
+    document.getElementById('summaryField').innerHTML = '';
+    document.getElementById('result1').classList.add('show');
+  } finally {
+    btn.disabled = false;
+    proc.classList.remove('show');
+  }
+});
+
+// ═══════════════════════════════════════════
+// STEP 2: BEST RESPONSE
+// ═══════════════════════════════════════════
+document.getElementById('btnBestResponse').addEventListener('click', async () => {
+  const optionsText = document.getElementById('optionsInput').value.trim();
+  if (!optionsText || !conversationText) return;
+
+  const btn = document.getElementById('btnBestResponse');
+  const proc = document.getElementById('processingIndicator2');
+  btn.disabled = true;
+  proc.classList.add('show');
+  document.getElementById('result2').classList.remove('show');
+
+  try {
+    const userMsg = `The following conversation has been evaluated as PASS. Now apply Step 9 — Response Selection. Apply ALL 8 filters (A through H) to each option in strict order. Show your work for each filter on each option. Eliminate any option that fails any filter. The last option standing is the correct answer.
+
+TEXT RESPONSE CONVERSATION:
+${conversationText}
+
+BEST RESPONSE OPTIONS:
+${optionsText}
+
+Show your elimination process for each option against each filter (Emoji, Spelling, Repetition, Verbatim Repetition, Perspective, Relevance to Last Message, Contradicts Conversation, Rhyme). Then state:
+✅ BEST RESPONSE: Option #
+📌 EVIDENCE: Why this option survived all filters and why each eliminated option was eliminated.`;
+
+    const result = await callClaude(userMsg);
+    const bestNum = parseBestResponse(result);
+    const evidence = parseEvidence(result);
+
+    let bestHtml = '';
+    if (bestNum) {
+      bestHtml = `<span class="best-pill" style="font-size:.85rem;padding:.35rem .8rem">✅ BEST RESPONSE: Option ${escHtml(bestNum)}</span>`;
+    } else {
+      bestHtml = `<div class="result-field">${escHtml(result.substring(0, 500))}</div>`;
+    }
+    document.getElementById('bestResponseField').innerHTML = bestHtml;
+    document.getElementById('filterEvidence').innerHTML = `<strong>📌 Filter Evidence:</strong><br>${escHtml(evidence || result)}`;
+    document.getElementById('result2').classList.add('show');
+
+    // Show step 3
+    document.getElementById('step3').classList.add('show');
+
+  } catch (err) {
+    document.getElementById('bestResponseField').innerHTML = `<span style="color:var(--danger)">Error: ${escHtml(err.message)}</span>`;
+    document.getElementById('filterEvidence').innerHTML = '';
+    document.getElementById('result2').classList.add('show');
+  } finally {
+    btn.disabled = false;
+    proc.classList.remove('show');
+  }
+});
+
+// ═══════════════════════════════════════════
+// STEP 3: FAMILIARITY QUESTION
+// ═══════════════════════════════════════════
+document.getElementById('btnFamiliarity').addEventListener('click', async () => {
+  const familiarityText = document.getElementById('familiarityInput').value.trim();
+  if (!familiarityText || !conversationText) return;
+
+  const btn = document.getElementById('btnFamiliarity');
+  const proc = document.getElementById('processingIndicator3');
+  btn.disabled = true;
+  proc.classList.add('show');
+  document.getElementById('result3').classList.remove('show');
+
+  try {
+    const userMsg = `Based on the following text message conversation, answer the familiarity question below.
+
+MANDATORY PROCESS — you MUST do this in writing before selecting your answer:
+1. Number every message in the conversation M1, M2, M3... to the last message
+2. Read every single message one by one — do not skim, do not summarize from memory
+3. For EACH answer option provided, scan back through every message and write: "Option [X] — checking against M1: [relevant/not relevant] — M2: [relevant/not relevant]..." until you have checked every message against that option
+4. An option can only be selected if you can point to the EXACT message number and EXACT words that prove it
+5. An option must be eliminated if no specific message text supports it — general impression is not enough
+6. Do NOT pick the option that sounds most reasonable — pick only the one that is directly provable from the text
+7. Do NOT add any reasoning or qualification AFTER selecting your answer that contradicts or undermines it. State the conclusion cleanly and stop.
+8. For questions about quantity, frequency, or count — the answer is determined purely by the final tally. No secondary reasoning about distribution or patterns is valid once the count is complete.
+
+SPECIAL INSTRUCTION FOR QUESTIONS ABOUT WHO DID/SAID/DID NOT DO SOMETHING:
+If the question asks which participant did or did not do something — track that action across EVERY message by EVERY participant separately:
+
+STEP A — NUMBER EVERY MESSAGE first, M1 through to the last message, in order
+STEP B — FOR EACH MESSAGE, read every single word AND every single punctuation mark individually
+STEP C — For the specific action being asked about, apply these rules:
+- If checking for QUESTIONS: look for a question mark "?" anywhere in the message — at the end, in the middle, anywhere. Every "?" means a question was asked. Do not judge whether it "feels like" a question — if there is a "?" it is a question.
+- If checking for any other action: identify the exact linguistic marker and scan for it explicitly in every message
+STEP D — Write your finding for every single message: "M[number] — [participant] — contains [action] / does not contain [action] — [exact word or punctuation found or confirmed absent]"
+STEP E — After completing every message, tally separately per participant
+STEP F — Select your answer based ONLY on the tally. The tally is the answer.
+
+CRITICAL: A question mark anywhere in a message — middle or end — counts. Every message must be checked independently.
+
+TEXT RESPONSE CONVERSATION:
+${conversationText}
+
+CONVERSATION FAMILIARITY QUESTION:
+${familiarityText}
+
+Provide your answer in this format:
+🧠 ANSWER: [Selected option]
+📌 EVIDENCE: [Brief explanation of why this answer is correct based on the conversation content]`;
+
+    const result = await callClaude(userMsg);
+
+    document.getElementById('familiarityAnswer').innerHTML = `<div class="result-text">${escHtml(result)}</div>`;
+    document.getElementById('result3').classList.add('show');
+
+  } catch (err) {
+    document.getElementById('familiarityAnswer').innerHTML = `<span style="color:var(--danger)">Error: ${escHtml(err.message)}</span>`;
+    document.getElementById('result3').classList.add('show');
+  } finally {
+    btn.disabled = false;
+    proc.classList.remove('show');
+  }
+});
+
+// ═══════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════
+document.getElementById('btnReset').addEventListener('click', () => {
+  document.getElementById('conversationInput').value = '';
+  document.getElementById('optionsInput').value = '';
+  document.getElementById('familiarityInput').value = '';
+  document.getElementById('result1').classList.remove('show');
+  document.getElementById('result2').classList.remove('show');
+  document.getElementById('result3').classList.remove('show');
+  document.getElementById('step2').classList.remove('show');
+  document.getElementById('step3').classList.remove('show');
+  lastVerdict = null;
+  conversationText = '';
+});
+</script>
+</body>
+</html>
