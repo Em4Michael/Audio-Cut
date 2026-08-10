@@ -174,10 +174,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     </div>
     <div class="trim-right" id="trimControls">
       <span class="trim-hint">Threshold</span>
-      <input type="range" id="trimThreshold" min="1" max="50" value="8" step="1">
+      <input type="range" id="trimThreshold" min="1" max="50" value="50" step="1">
       <span class="trim-val" id="trimVal">0.008</span>
       <span class="trim-hint">Pad</span>
-      <input type="range" id="trimPad" min="0" max="500" value="80" step="10">
+      <input type="range" id="trimPad" min="0" max="500" value="300" step="10">
       <span class="trim-val" id="trimPadVal">80ms</span>
     </div>
   </div>
@@ -560,15 +560,15 @@ function addRecording(blob, durationMs, sampleRate, trimmedMs) {
     <audio controls src="${url}" data-audio></audio>
     <div class="speed-row">
       <span class="speed-label">Playback</span>
-      <button class="speed-btn" data-speed="0.5">0.5×</button>
+      <button class="speed-btn active" data-speed="0.5">0.5×</button>
       <button class="speed-btn" data-speed="0.75">0.75×</button>
-      <button class="speed-btn active" data-speed="1">1×</button>
+      <button class="speed-btn" data-speed="1">1×</button>
       <button class="speed-btn" data-speed="1.25">1.25×</button>
       <span style="width:1px;height:14px;background:var(--border);margin:0 .3rem"></span>
       <span class="speed-label">Recorded at</span>
       <button class="speed-btn" data-record-speed="0.5">0.5×</button>
-      <button class="speed-btn" data-record-speed="0.75">0.75×</button>
-      <button class="speed-btn active" data-record-speed="1">1×</button>
+      <button class="speed-btn active" data-record-speed="0.75">0.75×</button>
+      <button class="speed-btn" data-record-speed="1">1×</button>
     </div>
     <div class="card-actions">
       <a href="${url}" download="${name}.wav"><button class="btn btn-ghost btn-sm">⬇ WAV</button></a>
