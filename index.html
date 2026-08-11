@@ -225,6 +225,7 @@ async function initServer(){
     status.textContent = 'Server unreachable';
   }
 }
+function accentColor(){return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#6af0c8'}
 function borderColor(){return getComputedStyle(document.documentElement).getPropertyValue('--border').trim()||'#252932'}
 function setStatus(a,l){statusChip.classList.toggle('active',a);statusText.textContent=l}
 function formatTime(ms){const s=Math.floor(ms/1000);return[Math.floor(s/3600),Math.floor((s%3600)/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
