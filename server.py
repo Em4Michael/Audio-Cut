@@ -1167,6 +1167,25 @@ Deduct for each Ermis V2 violation.
 # ROUTES
 # ═══════════════════════════════════════════════════════════════════
 
+
+
+@app.get('/config')
+def config():
+    """
+    Returns the public API base URL so the frontend never hard-codes it.
+    Set ERMIS_API_URL in your .env to override.
+    Defaults to the Render deploy URL if not set.
+    """
+    api_url = os.environ.get(
+        'ERMIS_API_URL',
+        'https://audio-cut.onrender.com'   # fallback if .env key missing
+    )
+    return {'api_url': api_url}
+ 
+# ─────────────────────────────────────────────────────────────
+
+
+
 @app.get('/health')
 def health():
     return {'status': 'ok', 'model': 'openai/whisper-1', 'ready': client is not None}

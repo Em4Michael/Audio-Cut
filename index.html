@@ -160,13 +160,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   <div class="info-box">
     <strong>Workflow:</strong> Record → Transcribe (Whisper + auto post-processing) → <strong>Refine with AI</strong> (LLM runs the full 7-step analysis) → <strong>Human Refine</strong> (type your version, get unbiased confidence vote) → Review at <strong>0.5× speed</strong> → Copy final FORM ANSWER.
   </div>
-  <div class="server-row">
-    <span class="server-label">🖧 Server</span>
-    <input class="server-input" id="serverUrl" type="text" value="http://127.0.0.1:5000" placeholder="http://host:port">
-    <span class="server-dot" id="serverDot"></span>
-    <span class="server-status" id="serverStatus">Not checked</span>
-    <button class="btn btn-ghost btn-sm" id="btnPing">Ping</button>
-  </div>
+<div style="display:flex;align-items:center;gap:.55rem">
+  <span style="width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;display:inline-block" id="serverDot"></span>
+  <span style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)" id="serverStatus">Connecting…</span>
+</div>
   <div class="trim-row">
     <div class="trim-left">
       <span class="trim-label">✂ Silence trim</span>
@@ -204,12 +201,30 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 <script>
 const swatches=document.querySelectorAll('.theme-swatch');swatches.forEach(s=>{s.addEventListener('click',()=>{document.body.dataset.theme=s.dataset.t;swatches.forEach(x=>x.classList.remove('active'));s.classList.add('active');if(!analyser)drawFlat()})});
 const btnStart=document.getElementById('btnStart'),btnStop=document.getElementById('btnStop'),timerEl=document.getElementById('timer'),vuFill=document.getElementById('vuFill'),canvas=document.getElementById('waveCanvas'),ctx2d=canvas.getContext('2d'),statusChip=document.getElementById('statusChip'),statusText=document.getElementById('statusText'),listEl=document.getElementById('recordingsList'),convBar=document.getElementById('convBar'),convFill=document.getElementById('convFill'),convLabel=document.getElementById('convLabel');
-const serverUrlInput=document.getElementById('serverUrl'),serverDot=document.getElementById('serverDot'),serverStatusEl=document.getElementById('serverStatus'),btnPing=document.getElementById('btnPing');
-function getServerUrl(){return serverUrlInput.value.replace(/\/+$/,'')}
-async function pingServer(){serverDot.className='server-dot';serverStatusEl.textContent='Checking…';try{const r=await fetch(getServerUrl()+'/health',{signal:AbortSignal.timeout(4000)});if(r.ok){const d=await r.json();serverDot.className='server-dot connected';serverStatusEl.textContent=d.model+' ready'}else throw 0}catch{serverDot.className='server-dot error';serverStatusEl.textContent='Offline'}}
-btnPing.addEventListener('click',pingServer);
-let stream=null,audioCtx=null,analyser=null,animFrame=null,timerInterval=null,startTime=null,recCount=0,scriptNode=null,pcmChannels=[[],[]];
-function accentColor(){return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#6af0c8'}
+let _serverUrl = '';
+function getServerUrl(){ return _serverUrl; }
+
+async function initServer(){
+  const ORIGIN = 'https://audio-cut.onrender.com';
+  const dot = document.getElementById('serverDot');
+  const status = document.getElementById('serverStatus');
+  dot.style.background = 'var(--warn)';
+  try {
+    const r = await fetch(ORIGIN + '/config', { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error();
+    const cfg = await r.json();
+    _serverUrl = (cfg.api_url || ORIGIN).replace(/\/+$/, '');
+    const h = await fetch(_serverUrl + '/health', { signal: AbortSignal.timeout(5000) });
+    if (!h.ok) throw new Error();
+    const hd = await h.json();
+    dot.style.background = '#34d399';
+    dot.style.boxShadow = '0 0 6px #34d39960';
+    status.textContent = hd.model + ' · ready';
+  } catch {
+    dot.style.background = 'var(--danger)';
+    status.textContent = 'Server unreachable';
+  }
+}
 function borderColor(){return getComputedStyle(document.documentElement).getPropertyValue('--border').trim()||'#252932'}
 function setStatus(a,l){statusChip.classList.toggle('active',a);statusText.textContent=l}
 function formatTime(ms){const s=Math.floor(ms/1000);return[Math.floor(s/3600),Math.floor((s%3600)/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
@@ -670,7 +685,7 @@ function trimSilence(L,R,sr){if(!trimToggle.checked)return{left:L,right:R,trimme
 btnStart.addEventListener('click',async()=>{try{stream=await navigator.mediaDevices.getDisplayMedia({video:{width:1,height:1},audio:{echoCancellation:false,noiseSuppression:false,sampleRate:44100}});stream.getVideoTracks().forEach(t=>t.stop());const at=stream.getAudioTracks();if(!at.length){alert('No audio — tick "Share audio"');stream.getTracks().forEach(t=>t.stop());return}audioCtx=new AudioContext({sampleRate:44100});const src=audioCtx.createMediaStreamSource(new MediaStream(at));analyser=audioCtx.createAnalyser();analyser.fftSize=2048;src.connect(analyser);scriptNode=audioCtx.createScriptProcessor(4096,2,2);pcmChannels=[[],[]];scriptNode.onaudioprocess=e=>{const l=e.inputBuffer.getChannelData(0),r=e.inputBuffer.getChannelData(e.inputBuffer.numberOfChannels>1?1:0);for(let i=0;i<l.length;i++){pcmChannels[0].push(l[i]);pcmChannels[1].push(r[i])}};src.connect(scriptNode);scriptNode.connect(audioCtx.destination);const csr=audioCtx.sampleRate;at[0].onended=()=>{if(!btnStop.disabled)stopRecording(csr)};startTimer();visualize();btnStart.disabled=true;btnStop.disabled=false;setStatus(true,'Recording')}catch(e){if(e.name!=='NotAllowedError')alert('Error: '+e.message)}});
 async function stopRecording(sr){const dur=Date.now()-startTime;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(scriptNode){scriptNode.disconnect();scriptNode=null}stopTimer();stopVisualizer();btnStart.disabled=true;btnStop.disabled=true;setStatus(false,'Encoding…');sr=sr||(audioCtx?audioCtx.sampleRate:44100);let L=Float32Array.from(pcmChannels[0]),R=Float32Array.from(pcmChannels[1]);pcmChannels=[[],[]];if(audioCtx){await audioCtx.close();audioCtx=null;analyser=null}const tr=trimSilence(L,R,sr);L=tr.left;R=tr.right;const wav=await buildWAV(L,R,sr);addRecording(wav,dur,sr,tr.trimmedMs);btnStart.disabled=false;setStatus(false,'Idle')}
 btnStop.addEventListener('click',()=>{stopRecording(audioCtx?audioCtx.sampleRate:44100)});
-window.addEventListener('load',drawFlat);
+window.addEventListener('load', () => { drawFlat(); initServer(); });
 window.addEventListener('resize',()=>{if(!analyser)drawFlat()});
 </script>
 </body>
