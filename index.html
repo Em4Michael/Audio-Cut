@@ -202,6 +202,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 const swatches=document.querySelectorAll('.theme-swatch');swatches.forEach(s=>{s.addEventListener('click',()=>{document.body.dataset.theme=s.dataset.t;swatches.forEach(x=>x.classList.remove('active'));s.classList.add('active');if(!analyser)drawFlat()})});
 const btnStart=document.getElementById('btnStart'),btnStop=document.getElementById('btnStop'),timerEl=document.getElementById('timer'),vuFill=document.getElementById('vuFill'),canvas=document.getElementById('waveCanvas'),ctx2d=canvas.getContext('2d'),statusChip=document.getElementById('statusChip'),statusText=document.getElementById('statusText'),listEl=document.getElementById('recordingsList'),convBar=document.getElementById('convBar'),convFill=document.getElementById('convFill'),convLabel=document.getElementById('convLabel');
 let _serverUrl = '';
+let stream=null,audioCtx=null,analyser=null,animFrame=null,timerInterval=null,startTime=null,recCount=0,scriptNode=null,pcmChannels=[[],[]];
 function getServerUrl(){ return _serverUrl; }
 
 async function initServer(){
