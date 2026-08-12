@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tab Audio Recorder — Ermis V2</title>
+<title>Tab Audio Recorder — AIRhub Assist</title>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap');
@@ -140,6 +140,104 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 </style>
 </head>
 <body data-theme="dark">
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay" style="
+  position:fixed;inset:0;background:var(--bg);z-index:999;
+  display:flex;align-items:center;justify-content:center;padding:1rem">
+
+  <div style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:0">
+
+    <!-- Card -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2.5rem 2rem;display:flex;flex-direction:column;gap:1.6rem;box-shadow:0 0 60px rgba(var(--accent-rgb),.06)">
+
+      <!-- Logo / Eyebrow -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:.5rem;text-align:center">
+        <div style="width:48px;height:48px;border-radius:12px;background:var(--accent-dim);border:1px solid rgba(var(--accent-rgb),.3);display:flex;align-items:center;justify-content:center;font-size:1.4rem">🎙</div>
+        <span style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)">AIRhub Assist · Secure Access</span>
+        <h1 style="font-size:1.55rem;font-weight:800;line-height:1.15;margin-top:.1rem">Welcome back</h1>
+        <p style="font-size:.78rem;color:var(--muted);line-height:1.5">Sign in with your Airhub credentials to access the transcription workspace.</p>
+      </div>
+
+      <!-- Error box -->
+      <div id="loginError" style="display:none;background:rgba(240,90,106,.1);border:1px solid rgba(240,90,106,.35);border-radius:8px;padding:.7rem .9rem;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--danger);line-height:1.5;display:none;align-items:center;gap:.5rem">
+        <span style="font-size:.9rem;flex-shrink:0">⚠</span>
+        <span id="loginErrorText"></span>
+      </div>
+
+      <!-- Fields -->
+      <div style="display:flex;flex-direction:column;gap:1rem">
+
+        <!-- Email -->
+        <div style="display:flex;flex-direction:column;gap:.4rem">
+          <label style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Email address</label>
+          <div style="position:relative">
+            <span style="position:absolute;left:.85rem;top:50%;transform:translateY(-50%);font-size:.85rem;opacity:.45;pointer-events:none">✉</span>
+            <input id="loginEmail" type="email" autocomplete="email"
+              style="width:100%;font-family:'DM Mono',monospace;font-size:.82rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem .7rem 2.4rem;outline:none;transition:border-color .2s,box-shadow .2s"
+              placeholder="you@example.com"
+              onfocus="this.style.borderColor='var(--accent)';this.style.boxShadow='0 0 0 3px var(--accent-dim)'"
+              onblur="this.style.borderColor='var(--border)';this.style.boxShadow='none'">
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div style="display:flex;flex-direction:column;gap:.4rem">
+          <label style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Password</label>
+          <div style="position:relative">
+            <span style="position:absolute;left:.85rem;top:50%;transform:translateY(-50%);font-size:.85rem;opacity:.45;pointer-events:none">🔒</span>
+            <input id="loginPassword" type="password" autocomplete="current-password"
+              style="width:100%;font-family:'DM Mono',monospace;font-size:.82rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.7rem 2.8rem .7rem 2.4rem;outline:none;transition:border-color .2s,box-shadow .2s"
+              placeholder="••••••••"
+              onfocus="this.style.borderColor='var(--accent)';this.style.boxShadow='0 0 0 3px var(--accent-dim)'"
+              onblur="this.style.borderColor='var(--border)';this.style.boxShadow='none'">
+            <!-- Eye toggle -->
+            <button type="button" id="eyeBtn" onclick="togglePassword()"
+              style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:.2rem;color:var(--muted);font-size:1rem;line-height:1;transition:color .15s"
+              title="Show/hide password">
+              👁
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Submit -->
+      <button id="loginBtn" onclick="doLogin()"
+        style="width:100%;font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;letter-spacing:.03em;background:var(--accent);color:var(--btn-text);border:none;border-radius:8px;padding:.85rem;cursor:pointer;transition:all .18s;position:relative;overflow:hidden"
+        onmouseover="this.style.filter='brightness(1.1)';this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 20px var(--accent-glow)'"
+        onmouseout="this.style.filter='';this.style.transform='';this.style.boxShadow=''">
+        <span id="loginBtnText">Sign In</span>
+        <span id="loginBtnSpinner" style="display:none">
+          <span style="display:inline-flex;align-items:center;gap:.5rem">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="animation:spin .7s linear infinite">
+              <circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="2" stroke-dasharray="20 14" stroke-linecap="round"/>
+            </svg>
+            Signing in…
+          </span>
+        </span>
+      </button>
+
+      <!-- Footer note -->
+      <p style="text-align:center;font-family:'DM Mono',monospace;font-size:.62rem;color:var(--muted);line-height:1.55">
+        Access is restricted to approved users.<br>Contact your admin if you need access.
+      </p>
+
+    </div>
+
+    <!-- Branding below card -->
+    <div style="text-align:center;margin-top:1.2rem;font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);opacity:.5">
+      AIRhub Assist · Transcription Workspace
+    </div>
+
+  </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+#loginOverlay input::placeholder { color: var(--muted); opacity: .6; }
+</style>
+
 <div class="shell">
   <div class="theme-bar">
     <span class="theme-label">Theme</span>
@@ -153,9 +251,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     <a class="nav-link" href="maprating.html">🗺 Map Rating</a>
   </div>
   <header>
-    <span class="eyebrow">Ermis V2 · System Audio Capture</span>
+    <span class="eyebrow">AIRhub Assist · System Audio Capture</span>
     <h1>Tab Audio Recorder</h1>
-    <p class="subtitle">Records tab/desktop audio (not mic). Transcribes via <strong style="color:var(--text)">Whisper</strong> + <strong style="color:var(--text)">LLM refinement</strong> with full Ermis V2 analysis pipeline. Use <strong style="color:var(--text)">slow playback</strong> to verify.</p>
+    <p class="subtitle">Records tab/desktop audio (not mic). Transcribes via <strong V2trong style="color:var(--text)">Whisper</strong> + <strong style="color:var(--text)">LLM refinement</strong> with full  analysis pipeline. Use <strong style="color:var(--text)">slow playback</strong> to verify.</p>
   </header>
   <div class="info-box">
     <strong>Workflow:</strong> Record → Transcribe (Whisper + auto post-processing) → <strong>Refine with AI</strong> (LLM runs the full 7-step analysis) → <strong>Human Refine</strong> (type your version, get unbiased confidence vote) → Review at <strong>0.5× speed</strong> → Copy final FORM ANSWER.
@@ -199,6 +297,153 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   </div>
 </div>
 <script>
+
+/* ── AUTH ── */
+const AIRHUB_API = 'https://airhub-server.onrender.com/api';
+let _authToken = localStorage.getItem('ermis_token') || '';
+let _currentUser = null;
+
+function getServerUrl() { return _serverUrl; }
+
+function togglePassword() {
+  const input = document.getElementById('loginPassword');
+  const btn = document.getElementById('eyeBtn');
+  const isHidden = input.type === 'password';
+  input.type = isHidden ? 'text' : 'password';
+  btn.textContent = isHidden ? '🙈' : '👁';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+
+  errEl.style.display = 'none';
+  document.getElementById('loginBtnText').style.display = 'none';
+  document.getElementById('loginBtnSpinner').style.display = 'inline';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(AIRHUB_API + '/ermis/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Login failed');
+
+    _authToken = data.data.token;
+    _currentUser = data.data.user;
+    localStorage.setItem('ermis_token', _authToken);
+
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('loginUserInfo').style.display = 'none';
+
+    // Show admin panel link if admin/superadmin
+   showUserBar();
+
+    initServer();
+
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = 'block';
+  } finally {
+  document.getElementById('loginBtnText').style.display = 'inline';
+  document.getElementById('loginBtnSpinner').style.display = 'none';
+  btn.disabled = false;
+  }
+}
+
+// Allow Enter key to submit
+document.addEventListener('DOMContentLoaded', () => {
+  ['loginEmail', 'loginPassword'].forEach(id => {
+    document.getElementById(id)?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+  });
+});
+
+async function checkExistingAuth() {
+  if (!_authToken) { showLogin(); return; }
+  try {
+    const res = await fetch(AIRHUB_API + '/ermis/verify', {
+      headers: { 'Authorization': 'Bearer ' + _authToken },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error('invalid');
+    const data = await res.json();
+    _currentUser = data.data;
+    document.getElementById('loginOverlay').style.display = 'none';
+    showUserBar();
+    initServer();
+  } catch {
+    localStorage.removeItem('ermis_token');
+    _authToken = '';
+    showLogin();
+  }
+}
+
+function showLogin() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+}
+
+function showUserBar() {
+  const dot = document.getElementById('serverDot');
+  if (!dot || !_currentUser) return;
+  const bar = dot.parentElement;
+  if (document.getElementById('userBarInfo')) return; // already added
+
+  // User name + role badge
+  const info = document.createElement('span');
+  info.id = 'userBarInfo';
+  info.style.cssText = 'display:flex;align-items:center;gap:.4rem;margin-left:.4rem';
+
+  const isAdmin = _currentUser.role === 'admin' || _currentUser.role === 'superadmin';
+
+  info.innerHTML = `
+    <span style="font-family:'DM Mono',monospace;font-size:.62rem;color:var(--muted)">·</span>
+    <span style="font-family:'DM Mono',monospace;font-size:.62rem;color:var(--text)">${escHtml(_currentUser.name)}</span>
+    <span style="font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;
+      padding:.15rem .45rem;border-radius:4px;
+      ${isAdmin
+        ? 'background:var(--accent-dim);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent)'
+        : 'background:var(--surface);border:1px solid var(--border);color:var(--muted)'}">
+      ${_currentUser.role}
+    </span>
+    <button onclick="doLogout()" style="font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.08em;
+      text-transform:uppercase;background:none;border:none;color:var(--muted);cursor:pointer;
+      text-decoration:underline;padding:0;margin-left:.2rem;transition:color .15s"
+      onmouseover="this.style.color='var(--danger)'"
+      onmouseout="this.style.color='var(--muted)'">sign out</button>
+  `;
+  bar.appendChild(info);
+
+  // Admin nav link — only for admin/superadmin
+  const nav = document.querySelector('.nav-bar');
+  if (isAdmin && nav && !document.getElementById('adminNavLink')) {
+    const a = document.createElement('a');
+    a.id = 'adminNavLink';
+    a.className = 'nav-link';
+    a.href = 'ermis-admin.html';
+    a.textContent = '⚙ Access';
+    nav.appendChild(a);
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem('ermis_token');
+  _authToken = '';
+  _currentUser = null;
+  // Remove user bar
+  const el = document.getElementById('userBarInfo');
+  if (el) el.remove();
+  const adminLink = document.getElementById('adminNavLink');
+  if (adminLink) adminLink.remove();
+  // Show login overlay
+  showLogin();
+}
+
 const swatches=document.querySelectorAll('.theme-swatch');swatches.forEach(s=>{s.addEventListener('click',()=>{document.body.dataset.theme=s.dataset.t;swatches.forEach(x=>x.classList.remove('active'));s.classList.add('active');if(!analyser)drawFlat()})});
 const btnStart=document.getElementById('btnStart'),btnStop=document.getElementById('btnStop'),timerEl=document.getElementById('timer'),vuFill=document.getElementById('vuFill'),canvas=document.getElementById('waveCanvas'),ctx2d=canvas.getContext('2d'),statusChip=document.getElementById('statusChip'),statusText=document.getElementById('statusText'),listEl=document.getElementById('recordingsList'),convBar=document.getElementById('convBar'),convFill=document.getElementById('convFill'),convLabel=document.getElementById('convLabel');
 let _serverUrl = '';
@@ -281,7 +526,7 @@ async function transcribeBlob(blob, panelEl) {
     headerEl.innerHTML = `<span class="transcript-tag">Whisper + Auto</span>${dualBadge}<span class="transcript-state">Save: ${data.save_state}${discardLabel}</span>${gapWarn}${lowConf}${hallWarn}`;
 
     if (data.literal_transcript) {
-      textEl.innerHTML = `<div style="margin-bottom:.5rem"><span style="font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">Ermis V2 (analyzed):</span></div><div style="color:var(--text);margin-bottom:.8rem">${escHtml(data.transcription)}</div><div style="margin-bottom:.5rem"><span style="font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--warn)">What I Hear (raw sounds):</span></div><div style="color:var(--warn);padding:.4rem .6rem;border:1px solid rgba(251,191,36,.2);border-radius:4px">${escHtml(data.literal_transcript)}</div>`;
+      textEl.innerHTML = `<div style="margin-bottom:.5rem"><span style="font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">AIRhub Assist (analyzed):</span></div><div style="color:var(--text);margin-bottom:.8rem">${escHtml(data.transcription)}</div><div style="margin-bottom:.5rem"><span style="font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--warn)">What I Hear (raw sounds):</span></div><div style="color:var(--warn);padding:.4rem .6rem;border:1px solid rgba(251,191,36,.2);border-radius:4px">${escHtml(data.literal_transcript)}</div>`;
     } else {
       textEl.textContent = data.transcription;
     }
@@ -687,7 +932,7 @@ function trimSilence(L,R,sr){if(!trimToggle.checked)return{left:L,right:R,trimme
 btnStart.addEventListener('click',async()=>{try{stream=await navigator.mediaDevices.getDisplayMedia({video:{width:1,height:1},audio:{echoCancellation:false,noiseSuppression:false,sampleRate:44100}});stream.getVideoTracks().forEach(t=>t.stop());const at=stream.getAudioTracks();if(!at.length){alert('No audio — tick "Share audio"');stream.getTracks().forEach(t=>t.stop());return}audioCtx=new AudioContext({sampleRate:44100});const src=audioCtx.createMediaStreamSource(new MediaStream(at));analyser=audioCtx.createAnalyser();analyser.fftSize=2048;src.connect(analyser);scriptNode=audioCtx.createScriptProcessor(4096,2,2);pcmChannels=[[],[]];scriptNode.onaudioprocess=e=>{const l=e.inputBuffer.getChannelData(0),r=e.inputBuffer.getChannelData(e.inputBuffer.numberOfChannels>1?1:0);for(let i=0;i<l.length;i++){pcmChannels[0].push(l[i]);pcmChannels[1].push(r[i])}};src.connect(scriptNode);scriptNode.connect(audioCtx.destination);const csr=audioCtx.sampleRate;at[0].onended=()=>{if(!btnStop.disabled)stopRecording(csr)};startTimer();visualize();btnStart.disabled=true;btnStop.disabled=false;setStatus(true,'Recording')}catch(e){if(e.name!=='NotAllowedError')alert('Error: '+e.message)}});
 async function stopRecording(sr){const dur=Date.now()-startTime;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(scriptNode){scriptNode.disconnect();scriptNode=null}stopTimer();stopVisualizer();btnStart.disabled=true;btnStop.disabled=true;setStatus(false,'Encoding…');sr=sr||(audioCtx?audioCtx.sampleRate:44100);let L=Float32Array.from(pcmChannels[0]),R=Float32Array.from(pcmChannels[1]);pcmChannels=[[],[]];if(audioCtx){await audioCtx.close();audioCtx=null;analyser=null}const tr=trimSilence(L,R,sr);L=tr.left;R=tr.right;const wav=await buildWAV(L,R,sr);addRecording(wav,dur,sr,tr.trimmedMs);btnStart.disabled=false;setStatus(false,'Idle')}
 btnStop.addEventListener('click',()=>{stopRecording(audioCtx?audioCtx.sampleRate:44100)});
-window.addEventListener('load', () => { drawFlat(); initServer(); });
+window.addEventListener('load', () => { drawFlat(); checkExistingAuth(); });
 window.addEventListener('resize',()=>{if(!analyser)drawFlat()});
 </script>
 </body>
